@@ -1,0 +1,1049 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>RSET Autonomous — CGPA Calculator &amp; Aimer</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    body {
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      background-color: #f8fafc;
+      color: #0f172a;
+    }
+    @media print {
+      .no-print { display: none !important; }
+      body { background: #ffffff !important; }
+      .print-card { box-shadow: none !important; border: 1px solid #cbd5e1 !important; }
+    }
+    input[type="range"] {
+      accent-color: #1e3a8a;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- Toast Notification -->
+  <div id="toast" class="no-print fixed bottom-5 right-5 z-50 hidden items-center gap-2.5 rounded-xl bg-slate-900 px-4 py-3 text-sm font-medium text-white shadow-lg transition-all">
+    <i data-lucide="info" class="h-4 w-4 text-sky-400 shrink-0"></i>
+    <span id="toast-msg"></span>
+  </div>
+
+  <!-- One-Time "Get Started" Onboarding Gate -->
+  <div id="onboarding-gate" class="no-print fixed inset-0 z-40 hidden overflow-y-auto bg-slate-950/80 backdrop-blur-sm p-4 sm:p-6">
+    <div class="mx-auto my-auto flex min-h-full max-w-2xl items-center justify-center">
+      <div class="w-full rounded-3xl bg-white p-6 sm:p-10 shadow-2xl border border-slate-200">
+        <div class="inline-flex items-center gap-2 rounded-full bg-blue-50 px-3.5 py-1.5 text-xs font-semibold text-blue-800 mb-5">
+          <i data-lucide="graduation-cap" class="h-4 w-4"></i>
+          <span>Rajagiri School of Engineering &amp; Technology (Autonomous)</span>
+        </div>
+        <h1 class="text-2xl sm:text-3xl font-extrabold tracking-tight text-slate-900">
+          Your RSET Semester CGPA &amp; Target Planner
+        </h1>
+        <p class="mt-3 text-sm sm:text-base text-slate-600 leading-relaxed">
+          Built specifically for RSET's autonomous credit structure, sessional + end-semester evaluation, and lab-integrated courses. Everything runs right here on your device—no account needed.
+        </p>
+
+        <div class="mt-6 grid gap-3 sm:grid-cols-3">
+          <div class="rounded-2xl border border-slate-200 bg-slate-50 p-4">
+            <div class="mb-2 inline-flex h-9 w-9 items-center justify-center rounded-xl bg-blue-900 text-white">
+              <i data-lucide="calculator" class="h-4 w-4"></i>
+            </div>
+            <h2 class="text-sm font-bold text-slate-900">Calculate CGPA</h2>
+            <p class="mt-1 text-xs text-slate-600">Enter sessional, end-sem, and lab marks to compute SGPA/CGPA and export a PDF.</p>
+          </div>
+          <div class="rounded-2xl border border-slate-200 bg-slate-50 p-4">
+            <div class="mb-2 inline-flex h-9 w-9 items-center justify-center rounded-xl bg-amber-600 text-white">
+              <i data-lucide="target" class="h-4 w-4"></i>
+            </div>
+            <h2 class="text-sm font-bold text-slate-900">CGPA Aimer</h2>
+            <p class="mt-1 text-xs text-slate-600">Set a target CGPA, tweak subject marks with sliders, and inspect 5-module syllabi.</p>
+          </div>
+          <div class="rounded-2xl border border-slate-200 bg-slate-50 p-4">
+            <div class="mb-2 inline-flex h-9 w-9 items-center justify-center rounded-xl bg-emerald-700 text-white">
+              <i data-lucide="book-open" class="h-4 w-4"></i>
+            </div>
+            <h2 class="text-sm font-bold text-slate-900">How It Works</h2>
+            <p class="mt-1 text-xs text-slate-600">See exact credit weights, grade points, and worked examples for your branch.</p>
+          </div>
+        </div>
+
+        <div class="mt-7 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 pt-5 border-t border-slate-100">
+          <p class="text-xs text-slate-500 flex items-center gap-1.5">
+            <i data-lucide="shield-check" class="h-4 w-4 text-emerald-600 shrink-0"></i>
+            <span>This welcome screen appears only once on this device.</span>
+          </p>
+          <button id="get-started-btn" type="button" class="inline-flex items-center justify-center gap-2 rounded-xl bg-blue-900 px-6 py-3 text-sm font-semibold text-white shadow-sm hover:bg-blue-800 transition cursor-pointer">
+            <span>Get Started</span>
+            <i data-lucide="arrow-right" class="h-4 w-4"></i>
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Module Syllabus Modal (Exclusive to Option 2: CGPA Aimer) -->
+  <div id="module-modal" class="no-print fixed inset-0 z-50 hidden overflow-y-auto bg-slate-950/60 backdrop-blur-sm p-4">
+    <div class="mx-auto flex min-h-full max-w-xl items-center justify-center">
+      <div class="w-full rounded-2xl bg-white shadow-2xl border border-slate-200 overflow-hidden">
+        <div class="flex items-start justify-between gap-4 bg-blue-950 px-6 py-4 text-white">
+          <div>
+            <span id="modal-subject-code" class="text-xs font-semibold uppercase tracking-wider text-blue-300"></span>
+            <h3 id="modal-subject-title" class="text-lg font-bold leading-snug mt-0.5"></h3>
+          </div>
+          <button id="close-modal-btn" type="button" class="rounded-lg p-1.5 text-blue-200 hover:bg-blue-900 hover:text-white cursor-pointer" aria-label="Close syllabus">
+            <i data-lucide="x" class="h-5 w-5"></i>
+          </button>
+        </div>
+        <div id="modal-modules-body" class="max-h-[65vh] overflow-y-auto p-6 space-y-3"></div>
+        <div class="border-t border-slate-100 bg-slate-50 px-6 py-3 flex justify-end">
+          <button id="modal-done-btn" type="button" class="rounded-lg bg-slate-900 px-4 py-2 text-xs font-semibold text-white hover:bg-slate-800 cursor-pointer">Close</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Top Navigation Bar -->
+  <header class="no-print sticky top-0 z-30 border-b border-slate-200 bg-white/95 backdrop-blur">
+    <div class="mx-auto flex max-w-5xl items-center justify-between px-4 py-3 sm:px-6">
+      <button id="nav-home-btn" type="button" class="flex items-center gap-2.5 text-left cursor-pointer group">
+        <div class="flex h-9 w-9 items-center justify-center rounded-xl bg-blue-900 text-white font-bold text-sm shadow-sm group-hover:bg-blue-800 transition">
+          R
+        </div>
+        <div>
+          <div class="text-sm font-bold text-slate-900 leading-tight">RSET CGPA Portal</div>
+          <div class="text-[11px] font-medium text-slate-500">2023 Autonomous Curriculum</div>
+        </div>
+      </button>
+
+      <div class="flex items-center gap-2">
+        <button id="nav-back-hub-btn" type="button" class="hidden items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50 cursor-pointer">
+          <i data-lucide="layout-grid" class="h-3.5 w-3.5"></i>
+          <span>All Platforms</span>
+        </button>
+        <button id="replay-intro-btn" type="button" title="View Get Started intro" class="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-xs font-medium text-slate-600 hover:bg-slate-100 cursor-pointer">
+          <i data-lucide="help-circle" class="h-3.5 w-3.5"></i>
+          <span class="hidden sm:inline">Intro</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Content Area -->
+  <main class="mx-auto w-full max-w-5xl flex-1 px-4 py-6 sm:px-6 sm:py-8">
+
+    <!-- VIEW: MAIN HUB (3 PLATFORMS) -->
+    <section id="view-hub" class="space-y-6">
+      <div class="rounded-2xl bg-gradient-to-br from-blue-950 via-blue-900 to-slate-900 p-6 sm:p-8 text-white shadow-md">
+        <div class="inline-flex items-center gap-1.5 rounded-full bg-white/10 px-3 py-1 text-xs font-medium text-blue-100 mb-3">
+          <i data-lucide="sparkles" class="h-3.5 w-3.5"></i>
+          <span>Rajagiri School of Engineering &amp; Technology • 2023 Curriculum</span>
+        </div>
+        <h1 class="text-xl sm:text-2xl font-extrabold tracking-tight">Choose a Platform</h1>
+        <p class="mt-1.5 text-sm text-blue-100/90 max-w-2xl">
+          Select one of the three tools below. Each tool uses your RSET branch and semester credit rules.
+        </p>
+      </div>
+
+      <div class="grid gap-4 sm:grid-cols-3">
+        <!-- Card 1 -->
+        <button data-open-view="calc" type="button" class="group flex flex-col justify-between rounded-2xl border border-slate-200 bg-white p-6 text-left shadow-sm hover:border-blue-400 hover:shadow-md transition cursor-pointer">
+          <div>
+            <div class="mb-4 inline-flex h-11 w-11 items-center justify-center rounded-xl bg-blue-50 text-blue-900 group-hover:bg-blue-900 group-hover:text-white transition">
+              <i data-lucide="calculator" class="h-5 w-5"></i>
+            </div>
+            <h2 class="text-base font-bold text-slate-900">Calculate CGPA</h2>
+            <p class="mt-1.5 text-xs sm:text-sm text-slate-600 leading-relaxed">
+              Enter sessional, end-semester, and lab marks per subject to get your SGPA/CGPA and PDF report.
+            </p>
+          </div>
+          <div class="mt-5 inline-flex items-center gap-1.5 text-xs font-semibold text-blue-800">
+            <span>Open Calculator</span>
+            <i data-lucide="chevron-right" class="h-4 w-4 group-hover:translate-x-0.5 transition"></i>
+          </div>
+        </button>
+
+        <!-- Card 2 -->
+        <button data-open-view="aimer" type="button" class="group flex flex-col justify-between rounded-2xl border border-slate-200 bg-white p-6 text-left shadow-sm hover:border-amber-400 hover:shadow-md transition cursor-pointer">
+          <div>
+            <div class="mb-4 inline-flex h-11 w-11 items-center justify-center rounded-xl bg-amber-50 text-amber-700 group-hover:bg-amber-600 group-hover:text-white transition">
+              <i data-lucide="target" class="h-5 w-5"></i>
+            </div>
+            <h2 class="text-base font-bold text-slate-900">CGPA Aimer</h2>
+            <p class="mt-1.5 text-xs sm:text-sm text-slate-600 leading-relaxed">
+              Set a target CGPA, balance marks across subjects with sliders, view 5-module syllabi, and print your roadmap.
+            </p>
+          </div>
+          <div class="mt-5 inline-flex items-center gap-1.5 text-xs font-semibold text-amber-700">
+            <span>Open Aimer</span>
+            <i data-lucide="chevron-right" class="h-4 w-4 group-hover:translate-x-0.5 transition"></i>
+          </div>
+        </button>
+
+        <!-- Card 3 -->
+        <button data-open-view="guide" type="button" class="group flex flex-col justify-between rounded-2xl border border-slate-200 bg-white p-6 text-left shadow-sm hover:border-emerald-400 hover:shadow-md transition cursor-pointer">
+          <div>
+            <div class="mb-4 inline-flex h-11 w-11 items-center justify-center rounded-xl bg-emerald-50 text-emerald-700 group-hover:bg-emerald-700 group-hover:text-white transition">
+              <i data-lucide="book-open" class="h-5 w-5"></i>
+            </div>
+            <h2 class="text-base font-bold text-slate-900">How CGPA is Calculated</h2>
+            <p class="mt-1.5 text-xs sm:text-sm text-slate-600 leading-relaxed">
+              Understand credit weights, sessional vs. end-semester splits, and RSET's grade scale for your semester.
+            </p>
+          </div>
+          <div class="mt-5 inline-flex items-center gap-1.5 text-xs font-semibold text-emerald-700">
+            <span>View Formula Guide</span>
+            <i data-lucide="chevron-right" class="h-4 w-4 group-hover:translate-x-0.5 transition"></i>
+          </div>
+        </button>
+      </div>
+    </section>
+
+    <!-- VIEW 1: CALCULATE CGPA -->
+    <section id="view-calc" class="hidden space-y-6">
+      <div class="no-print">
+        <h1 class="text-xl font-extrabold text-slate-900">Calculate CGPA</h1>
+        <p class="text-xs sm:text-sm text-slate-600">Select your branch first, then your semester to enter marks.</p>
+      </div>
+
+      <!-- Sequential Selector -->
+      <div class="no-print grid gap-4 sm:grid-cols-2 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+        <div>
+          <label for="calc-branch" class="block text-xs font-semibold uppercase tracking-wide text-slate-500 mb-1.5">1. Select Branch</label>
+          <select id="calc-branch" class="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm font-medium text-slate-900 focus:border-blue-700 focus:outline-none">
+            <option value="">-- Choose RSET Branch --</option>
+          </select>
+        </div>
+        <div id="calc-sem-wrap" class="hidden">
+          <label for="calc-sem" class="block text-xs font-semibold uppercase tracking-wide text-slate-500 mb-1.5">2. Select Semester</label>
+          <select id="calc-sem" class="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm font-medium text-slate-900 focus:border-blue-700 focus:outline-none">
+            <option value="">-- Choose Semester --</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- Optional Cumulative Toggle -->
+      <div id="calc-prev-wrap" class="no-print hidden rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <label class="inline-flex items-center gap-2.5 cursor-pointer">
+            <input id="calc-include-prev" type="checkbox" class="h-4 w-4 rounded border-slate-300 text-blue-900" />
+            <span class="text-sm font-semibold text-slate-800">Include previous semesters for overall CGPA</span>
+          </label>
+          <span class="text-xs text-slate-500">Leave unchecked for current semester SGPA only</span>
+        </div>
+        <div id="calc-prev-fields" class="hidden mt-4 grid gap-4 sm:grid-cols-2">
+          <div>
+            <label for="calc-prev-cgpa" class="block text-xs font-medium text-slate-600 mb-1">Previous CGPA (0 - 10)</label>
+            <input id="calc-prev-cgpa" type="number" step="0.01" min="0" max="10" placeholder="e.g. 8.20" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm" />
+          </div>
+          <div>
+            <label for="calc-prev-credits" class="block text-xs font-medium text-slate-600 mb-1">Previous Total Credits</label>
+            <input id="calc-prev-credits" type="number" step="1" min="1" placeholder="e.g. 84" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm" />
+          </div>
+        </div>
+      </div>
+
+      <!-- Subjects Mark Entry -->
+      <div id="calc-subjects-wrap" class="hidden space-y-4">
+        <div class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm print-card">
+          <div class="mb-4 flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3">
+            <div>
+              <h2 class="text-base font-bold text-slate-900">Subject Marks Entry</h2>
+              <p class="text-xs text-slate-500">Sessional marks are out of 50 (150 for lab-integrated courses) and End-Semester marks are out of 100.</p>
+            </div>
+            <button id="calc-fill-sample-btn" type="button" class="no-print rounded-lg border border-blue-200 bg-blue-50 px-3 py-1.5 text-xs font-semibold text-blue-800 hover:bg-blue-100 cursor-pointer">
+              Fill Sample Marks
+            </button>
+          </div>
+          <div id="calc-subject-list" class="space-y-3"></div>
+          <div class="no-print mt-5 flex justify-end">
+            <button id="calc-compute-btn" type="button" class="inline-flex items-center gap-2 rounded-xl bg-blue-900 px-6 py-2.5 text-sm font-semibold text-white hover:bg-blue-800 cursor-pointer">
+              <i data-lucide="check-circle-2" class="h-4 w-4"></i>
+              <span>Calculate Results</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Results Card -->
+        <div id="calc-result-card" class="hidden rounded-2xl border border-blue-200 bg-white p-6 shadow-sm print-card space-y-5">
+          <div class="flex flex-wrap items-center justify-between gap-4 border-b border-slate-100 pb-4">
+            <div>
+              <span class="text-xs font-semibold uppercase tracking-wider text-blue-700">RSET Official-Style Result Summary</span>
+              <h3 id="calc-result-subtitle" class="text-base font-bold text-slate-900 mt-0.5"></h3>
+            </div>
+            <div class="flex items-center gap-4">
+              <div class="rounded-xl bg-blue-950 px-4 py-2.5 text-white text-center">
+                <div class="text-[11px] uppercase tracking-wider text-blue-200">Semester SGPA</div>
+                <div id="calc-sgpa-val" class="text-2xl font-extrabold">0.00</div>
+              </div>
+              <div id="calc-overall-box" class="hidden rounded-xl bg-emerald-700 px-4 py-2.5 text-white text-center">
+                <div class="text-[11px] uppercase tracking-wider text-emerald-100">Overall CGPA</div>
+                <div id="calc-cgpa-val" class="text-2xl font-extrabold">0.00</div>
+              </div>
+            </div>
+          </div>
+
+          <div class="overflow-x-auto">
+            <table class="w-full text-left text-xs sm:text-sm">
+              <thead>
+                <tr class="border-b border-slate-200 text-slate-500">
+                  <th class="py-2 pr-3 font-semibold">Subject</th>
+                  <th class="py-2 px-2 font-semibold">Credits</th>
+                  <th class="py-2 px-2 font-semibold">Total %</th>
+                  <th class="py-2 px-2 font-semibold">Grade</th>
+                  <th class="py-2 pl-2 font-semibold text-right">Grade Pts</th>
+                </tr>
+              </thead>
+              <tbody id="calc-result-rows" class="divide-y divide-slate-100"></tbody>
+            </table>
+          </div>
+
+          <div id="calc-formula-summary" class="rounded-xl bg-slate-50 p-3.5 text-xs text-slate-700"></div>
+
+          <div class="no-print flex justify-end pt-4 border-t border-slate-100">
+            <button id="calc-print-btn" type="button" class="hidden items-center gap-2 rounded-xl bg-slate-900 px-5 py-3 text-xs font-semibold text-white shadow-sm hover:bg-slate-800 cursor-pointer">
+              <i data-lucide="printer" class="h-4 w-4"></i>
+              <span>Print / Save PDF</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- VIEW 2: CGPA AIMER -->
+    <section id="view-aimer" class="hidden space-y-6">
+      <div class="no-print">
+        <h1 class="text-xl font-extrabold text-slate-900">CGPA Aimer</h1>
+        <p class="text-xs sm:text-sm text-slate-600">Set your target CGPA, adjust subject sliders, and click any subject to view its 5-module syllabus.</p>
+      </div>
+
+      <!-- Sequential Selector + Target Input -->
+      <div class="no-print grid gap-4 sm:grid-cols-3 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+        <div>
+          <label for="aimer-branch" class="block text-xs font-semibold uppercase tracking-wide text-slate-500 mb-1.5">1. Select Branch</label>
+          <select id="aimer-branch" class="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm font-medium text-slate-900 focus:border-amber-600 focus:outline-none">
+            <option value="">-- Choose RSET Branch --</option>
+          </select>
+        </div>
+        <div id="aimer-sem-wrap" class="hidden">
+          <label for="aimer-sem" class="block text-xs font-semibold uppercase tracking-wide text-slate-500 mb-1.5">2. Select Semester</label>
+          <select id="aimer-sem" class="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm font-medium text-slate-900 focus:border-amber-600 focus:outline-none">
+            <option value="">-- Choose Semester --</option>
+          </select>
+        </div>
+        <div id="aimer-target-wrap" class="hidden">
+          <label for="aimer-target" class="block text-xs font-semibold uppercase tracking-wide text-slate-500 mb-1.5">3. Target SGPA / CGPA</label>
+          <div class="flex gap-2">
+            <input id="aimer-target" type="number" step="0.1" min="5.5" max="10" value="8.5" class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm font-bold text-slate-900 focus:border-amber-600 focus:outline-none" />
+            <button id="aimer-generate-btn" type="button" class="shrink-0 rounded-xl bg-amber-600 px-4 py-2.5 text-xs font-semibold text-white hover:bg-amber-700 cursor-pointer">
+              Plan
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Aimer Interactive Plan -->
+      <div id="aimer-plan-wrap" class="hidden space-y-4">
+        <div id="aimer-status-banner" class="rounded-2xl border p-4 flex flex-wrap items-center justify-between gap-3"></div>
+
+        <div class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm print-card">
+          <div class="mb-4 flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3">
+            <div>
+              <h2 class="text-base font-bold text-slate-900">Predicted Marks &amp; Interactive Strategy</h2>
+              <p class="text-xs text-slate-500">
+                Drag sliders to boost favorite subjects or lower tough ones—other unlocked subjects auto-adjust. <strong class="text-amber-700">Click any subject title</strong> to inspect its 5 modules.
+              </p>
+            </div>
+            <button id="aimer-reset-btn" type="button" class="no-print rounded-lg border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-100 cursor-pointer">
+              Reset Balanced Plan
+            </button>
+          </div>
+          <div id="aimer-subject-list" class="space-y-3"></div>
+        </div>
+
+        <div class="no-print flex justify-end pt-2">
+          <button id="aimer-print-btn" type="button" class="hidden items-center gap-2 rounded-xl bg-slate-900 px-5 py-3 text-xs font-semibold text-white shadow-sm hover:bg-slate-800 cursor-pointer">
+            <i data-lucide="printer" class="h-4 w-4"></i>
+            <span>Print Aim Roadmap PDF</span>
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- VIEW 3: HOW CGPA IS CALCULATED -->
+    <section id="view-guide" class="hidden space-y-6">
+      <div>
+        <h1 class="text-xl font-extrabold text-slate-900">How CGPA is Calculated</h1>
+        <p class="text-xs sm:text-sm text-slate-600">Select your branch and semester to see the exact RSET credit structure, mark weightage, and a worked example.</p>
+      </div>
+
+      <div class="grid gap-4 sm:grid-cols-2 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+        <div>
+          <label for="guide-branch" class="block text-xs font-semibold uppercase tracking-wide text-slate-500 mb-1.5">1. Select Branch</label>
+          <select id="guide-branch" class="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm font-medium text-slate-900 focus:border-emerald-700 focus:outline-none">
+            <option value="">-- Choose RSET Branch --</option>
+          </select>
+        </div>
+        <div id="guide-sem-wrap" class="hidden">
+          <label for="guide-sem" class="block text-xs font-semibold uppercase tracking-wide text-slate-500 mb-1.5">2. Select Semester</label>
+          <select id="guide-sem" class="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm font-medium text-slate-900 focus:border-emerald-700 focus:outline-none">
+            <option value="">-- Choose Semester --</option>
+          </select>
+        </div>
+      </div>
+
+      <div id="guide-content-wrap" class="hidden space-y-5">
+        <div class="grid gap-4 sm:grid-cols-2">
+          <div class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm space-y-3">
+            <h2 class="text-base font-bold text-slate-900 flex items-center gap-2">
+              <i data-lucide="layers" class="h-4 w-4 text-emerald-700"></i>
+              <span>Component Weightage</span>
+            </h2>
+            <ul class="space-y-2 text-xs sm:text-sm text-slate-600">
+              <li><strong class="text-slate-900">Theory &amp; Lab Courses:</strong> Sessional Marks (50) + End-Semester Marks (100) = 150 Marks (normalized to 100%).</li>
+              <li><strong class="text-slate-900">Lab-Integrated Courses:</strong> Sessional Marks (150) + End-Semester Marks (100) = 250 Marks (normalized to 100%).</li>
+              <li><strong class="text-slate-900">Electives:</strong> Evaluated identically to core theory courses; credits count directly toward total semester credits.</li>
+            </ul>
+          </div>
+
+          <div class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+            <h2 class="text-base font-bold text-slate-900 mb-3 flex items-center gap-2">
+              <i data-lucide="award" class="h-4 w-4 text-emerald-700"></i>
+              <span>10-Point Grade Scale</span>
+            </h2>
+            <div id="guide-grade-table" class="grid grid-cols-5 gap-1.5 text-center text-xs"></div>
+          </div>
+        </div>
+
+        <div class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm space-y-3">
+          <h2 id="guide-sem-title" class="text-base font-bold text-slate-900"></h2>
+          <div id="guide-worked-example" class="text-xs sm:text-sm text-slate-700 space-y-2"></div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <footer class="no-print border-t border-slate-200 bg-white py-4 text-center text-xs text-slate-500">
+    RSET Autonomous CGPA Portal • Built for Rajagiri School of Engineering &amp; Technology
+  </footer>
+
+  <script>
+    // --- Grounded RSET Branches & Sample Autonomous Curriculum Data ---
+    const GRADING_SCALE = [
+      { grade: 'S',  min: 90, point: 10.0 },
+      { grade: 'A+', min: 85, point: 9.0 },
+      { grade: 'A',  min: 80, point: 8.5 },
+      { grade: 'B+', min: 75, point: 8.0 },
+      { grade: 'B',  min: 70, point: 7.5 },
+      { grade: 'C+', min: 65, point: 7.0 },
+      { grade: 'C',  min: 60, point: 6.5 },
+      { grade: 'D',  min: 55, point: 6.0 },
+      { grade: 'P',  min: 50, point: 5.5 },
+      { grade: 'F',  min: 0,  point: 0.0 }
+    ];
+
+    const BRANCHES = [
+      { id: 'AD', name: 'Artificial Intelligence & Data Science (AD)' },
+      { id: 'CS', name: 'Computer Science & Engineering (CS)' },
+      { id: 'CU', name: 'Computer Science & Business Systems (CU)' },
+      { id: 'EC', name: 'Electronics & Communication Engineering (EC)' },
+      { id: 'EE', name: 'Electrical & Electronics Engineering (EE)' },
+      { id: 'IT', name: 'Information Technology (IT)' },
+      { id: 'AE', name: 'Applied Electronics & Instrumentation Engineering (AE)' },
+      { id: 'ME', name: 'Mechanical Engineering (ME)' },
+      { id: 'CE', name: 'Civil Engineering (CE)' }
+    ];
+
+    const RSET_2023_CURRICULUM = {"AD": {"name": "Artificial Intelligence & Data Science (AD)", "semesters": {"S1": [{"code": "102908", "fullCode": "102908/CH900A", "name": "ENGINEERING CHEMISTRY", "ltp": "4-0-2-7", "credits": 5, "labIntegrated": true, "isPureLab": false, "isElective": false}, {"code": "102908", "fullCode": "102908/MA100B", "name": "Calculus And Linear Algebra", "ltp": "4-1-0-6.5", "credits": 4, "labIntegrated": false, "isPureLab": false, "isElective": false}, {"code": "102906", "fullCode": "102906/CO100E", "name": "Introduction To Electrical And Electronics Engineering", "ltp": "4-0-0-6", "credits": 4, "labIntegrated": false, "isPureLab": false, "isElective": false}, {"code": "102903", "fullCode": "102903/CO100F", "name": "Introduction To C Programming", "ltp": "3-0-2-5.5", "credits": 4, "labIntegrated": true, "isPureLab": false, "isElective": false}], "S2": [{"code": "102906", "fullCode": "102906/PH900A", "name": "ENGINEERING PHYSICS A", "ltp": "4-0-2-7", "credits": 5, "labIntegrated": true, "isPureLab": false, "isElective": false}, {"code": "102903", "fullCode": "102903/MA200B", "name": "Complex Analysis And Transforms", "ltp": "4-1-0-6.5", "credits": 4, "labIntegrated": false, "isPureLab": false, "isElective": false}, {"code": "102903", "fullCode": "102903/CE200C", "name": "Engineering Mechanics", "ltp": "3-0-0-4.5", "credits": 3, "labIntegrated": false, "isPureLab": false, "isElective": false}, {"code": "102908", "fullCode": "102908/ME900D", "name": "Engineering Graphics", "ltp": "3-0-2-5.5", "credits": 4, "labIntegrated": true, "isPureLab": false, "isElective": false}, {"code": "102008", "fullCode": "102008/AD200F", "name": "Introduction To Python Programming", "ltp": "4-0-3-7.5", "credits": 5, "labIntegrated": true, "isPureLab": false, "isElective": false}, {"code": "102906", "fullCode": "102906/CO922S", "name": "Manufacturing Practices A", "ltp": "0-0-4-2", "credits": 2, "labIntegrated": false, "isPureLab": true, "isElective": false}], "S3": [{"code": "102008", "fullCode": "102008/MA300A", "name": "Statistical Foundations For Data Science", "ltp": "4-0-3-7.5", "credits": 5, "labIntegrated": true, "isPureLab": false, "isElective": false}, {"code": "102903", "fullCode": "102903/CO300B", "name": "Data Structures", "ltp": "3-1-0-5", "credits": 4, "labIntegrated": false, "isPureLab": false, "isElective": false}, {"code": "102903", "fullCode": "102903/MA300C", "name": "Discrete Mathematics", "ltp": "4-0-0-6", "credits": 4, "labIntegrated": false, "isPureLab": false, "isElective": false}, {"code": "102008", "fullCode": "102008/AD300D", "name": "Computer Systems", "ltp": "3-1-0-5", "credits": 4, "labIntegrated": false, "isPureLab": false, "isElective": false}, {"code": "102908", "fullCode": "102908/EN900E", "name": "Communication Skills For Professionals", "ltp": "3-0-0-4.5", "credits": 3, "labIntegrated": false, "isPureLab": false, "isElective": false}, {"code": "102903", "fullCode": "102903/CO322S", "name": "Data Structures Lab", "ltp": "0-0-3-1.5", "credits": 2, "labIntegrated": false, "isPureLab": true, "isElective": false}], "S4": [{"code": "102008", "fullCode": "102008/AD400A", "name": "Object Oriented Techniques", "ltp": "4-0-3-7.5", "credits": 5, "labIntegrated": true, "isPureLab": false, "isElective": false}, {"code": "102903", "fullCode": "102903/CO400B", "name": "Operating Systems", "ltp": "3-1-0-5", "credits": 4, "labIntegrated": false, "isPureLab": false, "isElective": false}, {"code": "102903", "fullCode": "102903/CO900C", "name": "Data Base Management Systems", "ltp": "3-1-0-5", "credits": 4, "labIntegrated": false, "isPureLab": false, "isElective": false}, {"code": "102008", "fullCode": "102008/MA400D", "name": "Inferential Statistics", "ltp": "4-0-0-6", "credits": 4, "labIntegrated": false, "isPureLab": false, "isElective": false}, {"code": "102903", "fullCode": "102903/CO900E", "name": "Management For Software Engineers", "ltp": "3-0-0-4.5", "credits": 3, "labIntegrated": false, "isPureLab": false, "isElective": false}, {"code": "102903", "fullCode": "102903/CO922S", "name": "Database Management Systems Lab", "ltp": "0-0-3-1.5", "credits": 2, "labIntegrated": false, "isPureLab": true, "isElective": false}], "S5": [{"code": "102008", "fullCode": "102008/AD500A", "name": "Artificial Intelligence", "ltp": "4-0-3-7.5", "credits": 5, "labIntegrated": true, "isPureLab": false, "isElective": false}, {"code": "102008", "fullCode": "102008/MA500B", "name": "Optimization Techniques And Numerical Analysis", "ltp": "3-1-0-5", "credits": 4, "labIntegrated": false, "isPureLab": false, "isElective": false}, {"code": "102008", "fullCode": "102008/AD500C", "name": "Data Warehousing And Data Mining", "ltp": "3-1-0-5", "credits": 4, "labIntegrated": false, "isPureLab": false, "isElective": false}, {"code": "102903", "fullCode": "102903/CO500D", "name": "Algorithm Analysis And Design", "ltp": "3-1-0-5", "credits": 4, "labIntegrated": false, "isPureLab": false, "isElective": false}, {"code": "102XXX", "fullCode": "102XXX/XX5XXE", "name": "Elective 1", "ltp": "3-0-0-4.5", "credits": 3, "labIntegrated": false, "isPureLab": false, "isElective": true}, {"code": "102008", "fullCode": "102008/AD522S", "name": "Data Mining Lab", "ltp": "0-0-3-1.5", "credits": 2, "labIntegrated": false, "isPureLab": true, "isElective": false}], "S6": [{"code": "102008", "fullCode": "102008/AD600A", "name": "Computational Linguistics", "ltp": "4-0-3-7.5", "credits": 5, "labIntegrated": true, "isPureLab": false, "isElective": false}, {"code": "102008", "fullCode": "102008/AD600B", "name": "Big Data Analytics", "ltp": "3-1-0-5", "credits": 4, "labIntegrated": false, "isPureLab": false, "isElective": false}, {"code": "102008", "fullCode": "102008/AD600C", "name": "Machine Learning Algorithms", "ltp": "3-1-0-5", "credits": 4, "labIntegrated": false, "isPureLab": false, "isElective": false}, {"code": "102008AD600D", "fullCode": "102008AD600D", "name": "Parallel And Concurrent Programming", "ltp": "3-0-0-4.5", "credits": 3, "labIntegrated": false, "isPureLab": false, "isElective": false}, {"code": "102XXXX", "fullCode": "102XXXX/XX6XXE", "name": "Elective 2", "ltp": "3-0-0-4.5", "credits": 3, "labIntegrated": false, "isPureLab": false, "isElective": true}, {"code": "102008", "fullCode": "102008/AD622S", "name": "Machine Learning Lab", "ltp": "0-0-3-1.5", "credits": 2, "labIntegrated": false, "isPureLab": true, "isElective": false}, {"code": "102008", "fullCode": "102008/AD622T", "name": "Mini Project", "ltp": "0-0-2-1", "credits": 1, "labIntegrated": false, "isPureLab": true, "isElective": false}], "S7": [{"code": "CORE", "fullCode": "CORE", "name": "102908/ES9XXD/ / Open Elective 3", "ltp": "3-0-0-4.5", "credits": 3, "labIntegrated": false, "isPureLab": false, "isElective": true}, {"code": "102XXX", "fullCode": "102XXX/XX7XXA/102XXX/XX7XXA", "name": "Elective3 / MOOC/ Self Study *", "ltp": "3-0-0-4.5", "credits": 3, "labIntegrated": false, "isPureLab": false, "isElective": false}, {"code": "102XXX", "fullCode": "102XXX/XX7XXB/102XXX/XX7XXB", "name": "Elective4 / MOOC/ Self Study *", "ltp": "3-0-0-4.5", "credits": 3, "labIntegrated": false, "isPureLab": false, "isElective": false}, {"code": "102XXX", "fullCode": "102XXX/XX7XXC/102XXX/XX7XXC", "name": "Open Elective 1", "ltp": "3-0-0-4.5", "credits": 3, "labIntegrated": false, "isPureLab": false, "isElective": true}, {"code": "102XXX", "fullCode": "102XXX/AD7XXS/102909/CO7XXI", "name": "Practical Elective / Long Term Internship", "ltp": "0-0-3-1.5", "credits": 2, "labIntegrated": false, "isPureLab": true, "isElective": true}, {"code": "102008", "fullCode": "102008/AD722T/102909/CO7XXI", "name": "Seminar/ Long Term Internship", "ltp": "0-0-3-1.5", "credits": 2, "labIntegrated": false, "isPureLab": true, "isElective": false}, {"code": "102008", "fullCode": "102008/AD722U/102909/CO7XXI", "name": "Project Work Phase 1 /Long Term Internship", "ltp": "0-0-8-4", "credits": 4, "labIntegrated": false, "isPureLab": true, "isElective": false}], "S8": [{"code": "102908", "fullCode": "102908/ES9XXD", "name": "/ Open Elective 3", "ltp": "3-0-0-4.5", "credits": 3, "labIntegrated": false, "isPureLab": false, "isElective": true}, {"code": "102XXX", "fullCode": "102XXX/XX8XXA/102XXX/XX8XXA", "name": "Elective 5", "ltp": "3-0-0-4.5", "credits": 3, "labIntegrated": false, "isPureLab": false, "isElective": true}, {"code": "102XXX", "fullCode": "102XXX/XX8XXB/102XXX/XX8XXB", "name": "Elective 6", "ltp": "3-0-0-4.5", "credits": 3, "labIntegrated": false, "isPureLab": false, "isElective": true}, {"code": "102008", "fullCode": "102008/AD822U/102909/CO822I", "name": "Project Work Phase 2 / Internship", "ltp": "0-0-16-8", "credits": 8, "labIntegrated": false, "isPureLab": true, "isElective": false}, {"code": "102909", "fullCode": "102909/CO822I", "name": "Mandatory Internship", "ltp": "0-0-0-0", "credits": 2, "labIntegrated": false, "isPureLab": false, "isElective": false}]}}, "CS": {"name": "Computer Science & Engineering (CS)", "semesters": {"S1": [{"code": "102906", "fullCode": "102906/PH900A", "name": "Engineering Physics A", "ltp": "4-0-2-7", "credits": 5, "labIntegrated": true, "isPureLab": false, "isElective": false}, {"code": "102908", "fullCode": "102908/MA100B", "name": "Calculus And Linear Algebra", "ltp": "4-1-0-6.5", "credits": 4, "labIntegrated": false, "isPureLab": false, "isElective": false}, {"code": "102906", "fullCode": "102906/CO100E", "name": "Introduction To Electrical And Electronics Engineering", "ltp": "4-0-0-6", "credits": 4, "labIntegrated": false, "isPureLab": false, "isElective": false}, {"code": "102903", "fullCode": "102903/CO100F", "name": "Introduction To C Programming", "ltp": "3-0-2-5.5", "credits": 4, "labIntegrated": true, "isPureLab": false, "isElective": false}], "S2": [{"code": "102908", "fullCode": "102908/CH900A", "name": "Engineering Chemistry", "ltp": "4-0-2-7", "credits": 5, "labIntegrated": true, "isPureLab": false, "isElective": false}, {"code": "102903", "fullCode": "102903/MA200B", "name": "Complex Analysis And Transforms", "ltp": "4-1-0-6.5", "credits": 4, "labIntegrated": false, "isPureLab": false, "isElective": false}, {"code": "102903", "fullCode": "102903/CE200C", "name": "Engineering Mechanics", "ltp": "3-0-0-4.5", "credits": 3, "labIntegrated": false, "isPureLab": false, "isElective": false}, {"code": "102908", "fullCode": "102908/ME900D", "name": "Engineering Graphics", "ltp": "3-0-2-5.5", "credits": 4, "labIntegrated": true, "isPureLab": false, "isElective": false}, {"code": "102902", "fullCode": "102902/CO200F", "name": "Logic System Design", "ltp": "4-0-3-7.5", "credits": 5, "labIntegrated": true, "isPureLab": false, "isElective": false}, {"code": "102906", "fullCode": "102906/CO922S", "name": "Manufacturing Practices A", "ltp": "0-0-4-2", "credits": 2, "labIntegrated": false, "isPureLab": true, "isElective": false}], "S3": [{"code": "102802", "fullCode": "102802/CO300A", "name": "Object Oriented Programming Concepts Using Java", "ltp": "4-0-3-7.5", "credits": 5, "labIntegrated": true, "isPureLab": false, "isElective": false}, {"code": "102903", "fullCode": "102903/CO300B", "name": "Data Structures", "ltp": "3-1-0-5", "credits": 4, "labIntegrated": false, "isPureLab": false, "isElective": false}, {"code": "102903", "fullCode": "102903/MA300C", "name": "Discrete Mathematics", "ltp": "4-0-0-6", "credits": 4, "labIntegrated": false, "isPureLab": false, "isElective": false}, {"code": "102902", "fullCode": "102902/CO300D", "name": "Computer Organization And Architecture", "ltp": "3-1-0-5", "credits": 4, "labIntegrated": false, "isPureLab": false, "isElective": false}, {"code": "102908", "fullCode": "102908/EN900E", "name": "Communication Skills For Professionals", "ltp": "3-0-0-4.5", "credits": 3, "labIntegrated": false, "isPureLab": false, "isElective": false}, {"code": "102903", "fullCode": "102903/CO322S", "name": "Data Structures Lab", "ltp": "0-0-3-1.5", "credits": 2, "labIntegrated": false, "isPureLab": true, "isElective": false}], "S4": [{"code": "102902", "fullCode": "102902/CO400A", "name": "Python For Engineers", "ltp": "4-0-3-7.5", "credits": 5, "labIntegrated": true, "isPureLab": false, "isElective": false}, {"code": "102903", "fullCode": "102903/CO400B", "name": "Operating Systems", "ltp": "3-1-0-5", "credits": 4, "labIntegrated": false, "isPureLab": false, "isElective": false}, {"code": "102902", "fullCode": "102902/MA400C", "name": "Probability Distributions, Numerical Analysis And Statistical Methods", "ltp": "4-0-0-6", "credits": 4, "labIntegrated": false, "isPureLab": false, "isElective": false}, {"code": "102902", "fullCode": "102902/CO400D", "name": "Theory Of Computation", "ltp": "3-1-0-5", "credits": 4, "labIntegrated": false, "isPureLab": false, "isElective": false}, {"code": "102903", "fullCode": "102903/CO900E", "name": "Management For Software Engineers", "ltp": "3-0-0-4.5", "credits": 3, "labIntegrated": false, "isPureLab": false, "isElective": false}, {"code": "102902", "fullCode": "102902/CO422S", "name": "Operating System Lab", "ltp": "0-0-3-1.5", "credits": 2, "labIntegrated": false, "isPureLab": true, "isElective": false}], "S5": [{"code": "102003", "fullCode": "102003/CS500A", "name": "Computer Networks", "ltp": "4-0-3-7.5", "credits": 5, "labIntegrated": true, "isPureLab": false, "isElective": false}, {"code": "102003", "fullCode": "102003/CS500B", "name": "Web Programming", "ltp": "3-1-0-5", "credits": 4, "labIntegrated": false, "isPureLab": false, "isElective": false}, {"code": "102903", "fullCode": "102903/CO900C", "name": "Database Management Systems", "ltp": "3-1-0-5", "credits": 4, "labIntegrated": false, "isPureLab": false, "isElective": false}, {"code": "102903", "fullCode": "102903/CO500D", "name": "Algorithm Analysis And Design", "ltp": "3-1-0-5", "credits": 4, "labIntegrated": false, "isPureLab": false, "isElective": false}, {"code": "102XXX", "fullCode": "102XXX/XX5XXE", "name": "Elective1", "ltp": "3-0-0-4.5", "credits": 3, "labIntegrated": false, "isPureLab": false, "isElective": false}, {"code": "102903", "fullCode": "102903/CO922S", "name": "Database Management Systems Lab", "ltp": "0-0-3-1.5", "credits": 2, "labIntegrated": false, "isPureLab": true, "isElective": false}], "S6": [{"code": "102003", "fullCode": "102003/CS600A", "name": "Machine Learning", "ltp": "4-0-3-7.5", "credits": 5, "labIntegrated": true, "isPureLab": false, "isElective": false}, {"code": "102902", "fullCode": "102902/CO600B", "name": "Security In Computing", "ltp": "3-1-0-5", "credits": 4, "labIntegrated": false, "isPureLab": false, "isElective": false}, {"code": "102003", "fullCode": "102003/CS600C", "name": "Language Processors", "ltp": "3-1-0-5", "credits": 4, "labIntegrated": false, "isPureLab": false, "isElective": false}, {"code": "102902", "fullCode": "102902/CO600D", "name": "AI Concepts", "ltp": "3-0-0-4.5", "credits": 3, "labIntegrated": false, "isPureLab": false, "isElective": false}, {"code": "102XXX", "fullCode": "102XXX/XX6XXE", "name": "Elective 2", "ltp": "3-0-0-4.5", "credits": 3, "labIntegrated": false, "isPureLab": false, "isElective": true}, {"code": "102003", "fullCode": "102003/CS622T", "name": "Mini Project", "ltp": "0-0-2-1", "credits": 1, "labIntegrated": false, "isPureLab": true, "isElective": false}, {"code": "102003", "fullCode": "102003/CS622S", "name": "Language Processors Lab", "ltp": "0-0-3-1.5", "credits": 2, "labIntegrated": false, "isPureLab": true, "isElective": false}], "S7": [{"code": "102XXX", "fullCode": "102XXX/XX7XXA/102XXX/XX7XXA", "name": "Elective3 / MOOC / Self Study", "ltp": "3-0-0-4.5", "credits": 3, "labIntegrated": false, "isPureLab": false, "isElective": false}, {"code": "102XXX", "fullCode": "102XXX/XX7XXB", "name": "Elective 4", "ltp": "3-0-0-4.5", "credits": 3, "labIntegrated": false, "isPureLab": false, "isElective": true}, {"code": "102XXX", "fullCode": "102XXX/XX7XXC", "name": "Open Elective 1", "ltp": "3-0-0-4.5", "credits": 3, "labIntegrated": false, "isPureLab": false, "isElective": true}, {"code": "102908", "fullCode": "102908/ES9XXD", "name": "102908/ES9XXD / 102908/EN9XXD 102908/EN9XXD Open Elective 2 / Open Elective 3", "ltp": "3-0-0-4.5", "credits": 3, "labIntegrated": false, "isPureLab": false, "isElective": true}, {"code": "102003", "fullCode": "102003/CS722T/102909/CO922I", "name": "Seminar/ Internship", "ltp": "0-0-3-1.5", "credits": 2, "labIntegrated": false, "isPureLab": true, "isElective": false}, {"code": "102XXX", "fullCode": "102XXX/CS7XXS/102909/CO922I", "name": "Practical Elective/ Internship", "ltp": "0-0-3-1.5", "credits": 2, "labIntegrated": false, "isPureLab": true, "isElective": true}, {"code": "102003", "fullCode": "102003/CS722U/102909/CO922I", "name": "Project Work Phase 1/ Internship", "ltp": "0-0-8-4", "credits": 4, "labIntegrated": false, "isPureLab": true, "isElective": false}], "S8": [{"code": "102XXX", "fullCode": "102XXX/XX8XXA/102XXX/XX8XXA", "name": "Elective 5", "ltp": "3-0-0-4.5", "credits": 3, "labIntegrated": false, "isPureLab": false, "isElective": true}, {"code": "102XXX", "fullCode": "102XXX/XX8XXB/102XXX/XX8XXB", "name": "Elective 6", "ltp": "3-0-0-4.5", "credits": 3, "labIntegrated": false, "isPureLab": false, "isElective": true}, {"code": "102908", "fullCode": "102908/ES9XXD/102908/EN9XXD", "name": "Open Elective 2 / Open Elective 3", "ltp": "3-0-0-4.5", "credits": 3, "labIntegrated": false, "isPureLab": false, "isElective": true}, {"code": "102909", "fullCode": "102909/CO822I", "name": "Mandatory Internship", "ltp": "0-0-0-0", "credits": 2, "labIntegrated": false, "isPureLab": false, "isElective": false}, {"code": "102003", "fullCode": "102003/CS822U/102909/CO922I", "name": "Project Work Phase 2 / Internship", "ltp": "0-0-16-8", "credits": 8, "labIntegrated": false, "isPureLab": true, "isElective": false}]}}, "CU": {"name": "Computer Science & Business Systems (CU)", "semesters": {"S1": [{"code": "102009", "fullCode": "102009/MA100A", "name": "Discrete Mathematics", "ltp": "3-1-0-5", "credits": 4, "labIntegrated": false, "isPureLab": false, "isElective": false}, {"code": "102009", "fullCode": "102009/MA100B", "name": "Introductory Topics In Statistics, Probability And Calculus", "ltp": "3-0-0-4.5", "credits": 3, "labIntegrated": false, "isPureLab": false, "isElective": false}, {"code": "102009", "fullCode": "102009/CU100C", "name": "Fundamentals Of Computer Science", "ltp": "3-0-0-4.5", "credits": 3, "labIntegrated": false, "isPureLab": false, "isElective": false}, {"code": "102009", "fullCode": "102009/EE100D", "name": "Principles Of Electrical Engineering", "ltp": "2-0-0-3", "credits": 2, "labIntegrated": false, "isPureLab": false, "isElective": false}, {"code": "102009", "fullCode": "102009/PH100E", "name": "Physics For Computing Science", "ltp": "2-0-0-3", "credits": 2, "labIntegrated": false, "isPureLab": false, "isElective": false}, {"code": "102009", "fullCode": "102009/EN100F", "name": "Business Communication And Value Science \u2013 I", "ltp": "2-0-1-3.5", "credits": 2, "labIntegrated": true, "isPureLab": false, "isElective": false}, {"code": "102009", "fullCode": "102009/CU122S", "name": "Fundamentals Of Computer Science Lab", "ltp": "0-0-3-1.5", "credits": 2, "labIntegrated": false, "isPureLab": true, "isElective": false}, {"code": "102009", "fullCode": "102009/EE122T", "name": "Principles Of Electrical Engineering Lab", "ltp": "0-0-2-1", "credits": 1, "labIntegrated": false, "isPureLab": true, "isElective": false}, {"code": "102009", "fullCode": "102009/PH122U", "name": "Physics For Computing Science Lab", "ltp": "0-0-2-1", "credits": 1, "labIntegrated": false, "isPureLab": true, "isElective": false}], "S2": [{"code": "102009", "fullCode": "102009/CU200A", "name": "Data Structures And Algorithms", "ltp": "4-0-2-7", "credits": 5, "labIntegrated": true, "isPureLab": false, "isElective": false}, {"code": "102009", "fullCode": "102009/MA200B", "name": "Linear Algebra", "ltp": "4-0-0-6", "credits": 4, "labIntegrated": false, "isPureLab": false, "isElective": false}, {"code": "102009", "fullCode": "102009/MA200C", "name": "Statistical Methods", "ltp": "3-0-0-4.5", "credits": 3, "labIntegrated": false, "isPureLab": false, "isElective": false}, {"code": "102009", "fullCode": "102009/EC200D", "name": "Principles Of Electronics Engineering", "ltp": "2-0-2-4", "credits": 3, "labIntegrated": true, "isPureLab": false, "isElective": false}, {"code": "102009", "fullCode": "102009/ES200E", "name": "Fundamentals Of Economics", "ltp": "2-1-0-3.5", "credits": 2, "labIntegrated": false, "isPureLab": false, "isElective": false}, {"code": "102009", "fullCode": "102009/EN200F", "name": "Business Communication And Value Science II", "ltp": "2-0-1-3.5", "credits": 2, "labIntegrated": true, "isPureLab": false, "isElective": false}, {"code": "102009", "fullCode": "102009/CU222S", "name": "R Programming Lab", "ltp": "1-0-3-2", "credits": 2, "labIntegrated": true, "isPureLab": false, "isElective": false}], "S3": [{"code": "102009", "fullCode": "102009/CU300A", "name": "Computer Organization And Architecture", "ltp": "4-0-3-7.5", "credits": 5, "labIntegrated": true, "isPureLab": false, "isElective": false}, {"code": "102009", "fullCode": "102009/CU300B", "name": "Object Oriented Programming", "ltp": "3-0-2-5.5", "credits": 4, "labIntegrated": true, "isPureLab": false, "isElective": false}, {"code": "102009", "fullCode": "102009/MA300C", "name": "Computational Statistics", "ltp": "3-0-2-5.5", "credits": 4, "labIntegrated": true, "isPureLab": false, "isElective": false}, {"code": "102009", "fullCode": "102009/CU300D", "name": "Formal Language And Automata Theory", "ltp": "4-0-0-6", "credits": 4, "labIntegrated": false, "isPureLab": false, "isElective": false}, {"code": "102009", "fullCode": "102009/CU300E", "name": "Database Management Systems", "ltp": "3-1-0-4", "credits": 4, "labIntegrated": false, "isPureLab": false, "isElective": false}, {"code": "102009", "fullCode": "102009/CU322S", "name": "Database Management Systems Lab", "ltp": "0-0-3-1.5", "credits": 2, "labIntegrated": false, "isPureLab": true, "isElective": false}], "S4": [{"code": "102009", "fullCode": "102009/CU400A", "name": "Design And Analysis Of Algorithms", "ltp": "4-0-2-7", "credits": 5, "labIntegrated": true, "isPureLab": false, "isElective": false}, {"code": "102009", "fullCode": "102009/CU400B", "name": "Software Engineering", "ltp": "4-0-0-6", "credits": 4, "labIntegrated": false, "isPureLab": false, "isElective": false}, {"code": "102009", "fullCode": "102009/CU400C", "name": "Financial And Cost Accounting", "ltp": "2-0-0-3", "credits": 2, "labIntegrated": false, "isPureLab": false, "isElective": false}, {"code": "102009", "fullCode": "102009/CU400D", "name": "Operating Systems", "ltp": "3-0-0-4.5", "credits": 3, "labIntegrated": false, "isPureLab": false, "isElective": false}, {"code": "102009", "fullCode": "102009/ES400E", "name": "Introduction To Innovation, IP Management And Entrepreneurship", "ltp": "3-0-0-4.5", "credits": 3, "labIntegrated": false, "isPureLab": false, "isElective": false}, {"code": "102009", "fullCode": "102009/CU400F", "name": "Design Thinking", "ltp": "2-0-2-4", "credits": 3, "labIntegrated": true, "isPureLab": false, "isElective": false}, {"code": "102009", "fullCode": "102009/CU422S", "name": "Operating Systems Lab (Unix)", "ltp": "0-0-3-1.5", "credits": 2, "labIntegrated": false, "isPureLab": true, "isElective": false}], "S5": [{"code": "102009", "fullCode": "102009/CU500A", "name": "Software Design With UML", "ltp": "3-0-2-5.5", "credits": 4, "labIntegrated": true, "isPureLab": false, "isElective": false}, {"code": "102009", "fullCode": "102009/CU500B", "name": "Financial Management", "ltp": "3-0-0-4.5", "credits": 3, "labIntegrated": false, "isPureLab": false, "isElective": false}, {"code": "102009", "fullCode": "102009/CU500C", "name": "Fundamentals Of Management", "ltp": "3-0-0-4.5", "credits": 3, "labIntegrated": false, "isPureLab": false, "isElective": false}, {"code": "102009", "fullCode": "102009/CU5XXD", "name": "Elective 1", "ltp": "4-0-2-7", "credits": 5, "labIntegrated": true, "isPureLab": false, "isElective": true}, {"code": "102009", "fullCode": "102009/MA500E", "name": "Operations Research", "ltp": "3-0-0-4.5", "credits": 3, "labIntegrated": false, "isPureLab": false, "isElective": false}, {"code": "102009", "fullCode": "102009/EN500F", "name": "Business Communication And Value Science III", "ltp": "2-0-1-3.5", "credits": 2, "labIntegrated": true, "isPureLab": false, "isElective": false}, {"code": "102009", "fullCode": "102009/CU522T", "name": "Mini Project", "ltp": "0-0-2-1", "credits": 1, "labIntegrated": false, "isPureLab": true, "isElective": false}], "S6": [{"code": "102009", "fullCode": "102009/CU600A", "name": "Computer Networks", "ltp": "4-0-3-7.5", "credits": 5, "labIntegrated": true, "isPureLab": false, "isElective": false}, {"code": "102009", "fullCode": "102009/CU600B", "name": "Artificial Intelligence", "ltp": "4-0-0-6", "credits": 4, "labIntegrated": false, "isPureLab": false, "isElective": false}, {"code": "102009", "fullCode": "102009/CU600C", "name": "Information Security", "ltp": "3-1-0-5", "credits": 4, "labIntegrated": false, "isPureLab": false, "isElective": false}, {"code": "102009", "fullCode": "102009/CU600D", "name": "Business Strategy", "ltp": "3-0-0-4.5", "credits": 3, "labIntegrated": false, "isPureLab": false, "isElective": false}, {"code": "102009", "fullCode": "102009/EN600F", "name": "Business Communication And Value Science IV", "ltp": "2-0-1-3.5", "credits": 2, "labIntegrated": true, "isPureLab": false, "isElective": false}, {"code": "102009", "fullCode": "102009/CU622S", "name": "Artificial Intelligence Lab", "ltp": "0-0-3-1.5", "credits": 2, "labIntegrated": false, "isPureLab": true, "isElective": false}], "S7": [{"code": "102009", "fullCode": "102009/CU7XXA/102009/CU7XXA", "name": "Elective 3", "ltp": "3-0-0-4.5", "credits": 3, "labIntegrated": false, "isPureLab": false, "isElective": true}, {"code": "102009", "fullCode": "102009/CU7XXB/102009/CU7XXB", "name": "Elective 4", "ltp": "3-0-0-4.5", "credits": 3, "labIntegrated": false, "isPureLab": false, "isElective": true}, {"code": "102XXX", "fullCode": "102XXX/XX7XXC/102XXX/XX7XXC", "name": "Open Elective I", "ltp": "3-0-0-4.5", "credits": 3, "labIntegrated": false, "isPureLab": false, "isElective": true}, {"code": "102009", "fullCode": "102009/CU7XXC/102009/CU7XXC", "name": "Elective 5", "ltp": "3-0-0-4.5", "credits": 3, "labIntegrated": false, "isPureLab": false, "isElective": true}, {"code": "102009", "fullCode": "102009/CU7XXS/102909/CO722I", "name": "Practical Elective/Internship", "ltp": "0-0-3-1.5", "credits": 2, "labIntegrated": false, "isPureLab": true, "isElective": true}, {"code": "102009", "fullCode": "102009/CU722T/102009/CO722I", "name": "Seminar/Internship", "ltp": "0-0-3-1.5", "credits": 2, "labIntegrated": false, "isPureLab": true, "isElective": false}, {"code": "102009", "fullCode": "102009/CU722U/102909/CO722I", "name": "Project Work Phase I / Internship", "ltp": "0-0-8-4", "credits": 4, "labIntegrated": false, "isPureLab": true, "isElective": false}], "S8": [{"code": "102009", "fullCode": "102009/CU8XXA/102009/CU8XXA", "name": "Elective 6", "ltp": "3-0-0-4.5", "credits": 3, "labIntegrated": false, "isPureLab": false, "isElective": true}, {"code": "102009", "fullCode": "102009/CU8XXC/102009/CU8XXC", "name": "Elective 8", "ltp": "3-0-0-4.5", "credits": 3, "labIntegrated": false, "isPureLab": false, "isElective": true}, {"code": "102009", "fullCode": "102009/CU8XXB/102009/CU8XXB", "name": "Elective 7", "ltp": "3-0-0-4.5", "credits": 3, "labIntegrated": false, "isPureLab": false, "isElective": true}, {"code": "102909", "fullCode": "102909/EN9XXD/102909/EN9XXD", "name": "OpenElective-III", "ltp": "3-0-0-4.5", "credits": 3, "labIntegrated": false, "isPureLab": false, "isElective": true}, {"code": "102909", "fullCode": "102909/CO822I", "name": "Mandatory Internship", "ltp": "0-0-0-0", "credits": 2, "labIntegrated": false, "isPureLab": false, "isElective": false}, {"code": "102009", "fullCode": "102009/CU822U/102909/CO922I", "name": "Project Work Phase II/ Internship", "ltp": "0-0-16-8", "credits": 8, "labIntegrated": false, "isPureLab": true, "isElective": false}]}}, "EC": {"name": "Electronics & Communication Engineering (EC)", "semesters": {"S1": [{"code": "102908", "fullCode": "102908/CH900A", "name": "Engineering Chemistry", "ltp": "4-0-2-7", "credits": 5, "labIntegrated": true, "isPureLab": false, "isElective": false}, {"code": "102908", "fullCode": "102908/MA100B", "name": "Calculus And Linear Algebra", "ltp": "4-1-0-6.5", "credits": 4, "labIntegrated": false, "isPureLab": false, "isElective": false}, {"code": "102908", "fullCode": "102908/ME900D", "name": "Engineering Graphics", "ltp": "3-0-2-5.5", "credits": 4, "labIntegrated": true, "isPureLab": false, "isElective": false}, {"code": "102906", "fullCode": "102906/CO100E", "name": "Introduction To Electrical And Electronics Engineering", "ltp": "4-0-0-6", "credits": 4, "labIntegrated": false, "isPureLab": false, "isElective": false}, {"code": "102906", "fullCode": "102906/CO922S", "name": "Manufacturing Practices A", "ltp": "0-0-4-2", "credits": 2, "labIntegrated": false, "isPureLab": true, "isElective": false}], "S2": [{"code": "102906", "fullCode": "102906/PH900A", "name": "Engineering Physics A", "ltp": "4-0-2-7", "credits": 5, "labIntegrated": true, "isPureLab": false, "isElective": false}, {"code": "102905", "fullCode": "102905/MA200B", "name": "Calculus And Transforms", "ltp": "4-1-0-6.5", "credits": 4, "labIntegrated": false, "isPureLab": false, "isElective": false}, {"code": "102905", "fullCode": "102905/CE900C", "name": "Applied Mechanics", "ltp": "4-1-0-6.5", "credits": 4, "labIntegrated": false, "isPureLab": false, "isElective": false}, {"code": "102001", "fullCode": "102001/EC200E", "name": "Solid State Devices", "ltp": "3-0-2-5.5", "credits": 4, "labIntegrated": true, "isPureLab": false, "isElective": false}, {"code": "102905", "fullCode": "102905/CO200F", "name": "Basics Of C Programming", "ltp": "3-0-2-5.5", "credits": 4, "labIntegrated": true, "isPureLab": false, "isElective": false}], "S3": [{"code": "102902", "fullCode": "102902/CO300A", "name": "Logic Circuit Design", "ltp": "4-0-3-7.5", "credits": 5, "labIntegrated": true, "isPureLab": false, "isElective": false}, {"code": "102903", "fullCode": "102903/MA300B", "name": "Complex Analysis, Partial Differential Equations And Z- Transforms", "ltp": "4-0-0-6", "credits": 4, "labIntegrated": false, "isPureLab": false, "isElective": false}, {"code": "102902", "fullCode": "102902/CO300C", "name": "Network Theory", "ltp": "3-1-0-5", "credits": 4, "labIntegrated": false, "isPureLab": false, "isElective": false}, {"code": "102001", "fullCode": "102001/EC300D", "name": "Analog Circuits 1", "ltp": "3-1-0-5", "credits": 4, "labIntegrated": false, "isPureLab": false, "isElective": false}, {"code": "102903", "fullCode": "102903/CO900F", "name": "Management For Engineers", "ltp": "3-0-0-4.5", "credits": 3, "labIntegrated": false, "isPureLab": false, "isElective": false}, {"code": "102001", "fullCode": "102001/EC322S", "name": "Analog Circuits Lab", "ltp": "0-0-3-1.5", "credits": 2, "labIntegrated": false, "isPureLab": true, "isElective": false}], "S4": [{"code": "102908", "fullCode": "102908/EN900E", "name": "Communication Skills For Professionals", "ltp": "3-0-0-4.5", "credits": 3, "labIntegrated": false, "isPureLab": false, "isElective": false}, {"code": "102001", "fullCode": "102001/EC400A", "name": "Microcontroller And Interfacing", "ltp": "4-0-3-7.5", "credits": 5, "labIntegrated": true, "isPureLab": false, "isElective": false}, {"code": "102903", "fullCode": "102903/MA400B", "name": "Probability Distributions, Random Processes And Fuzzy Sets", "ltp": "4-0-0-6", "credits": 4, "labIntegrated": false, "isPureLab": false, "isElective": false}, {"code": "102902", "fullCode": "102902/CO400C", "name": "Signals And Systems", "ltp": "3-1-0-5", "credits": 4, "labIntegrated": false, "isPureLab": false, "isElective": false}, {"code": "102001", "fullCode": "102001/EC400D", "name": "Analog Circuits II", "ltp": "3-1-0-5", "credits": 4, "labIntegrated": false, "isPureLab": false, "isElective": false}, {"code": "102001", "fullCode": "102001/EC422S", "name": "Scientific Computing Lab", "ltp": "0-0-3-1.5", "credits": 2, "labIntegrated": false, "isPureLab": true, "isElective": false}], "S5": [{"code": "102001", "fullCode": "102001/EC500A", "name": "Digital Signal Processing", "ltp": "4-0-3-7.5", "credits": 5, "labIntegrated": true, "isPureLab": false, "isElective": false}, {"code": "102001", "fullCode": "102001/EC500B", "name": "Parallel And Pipelined Computer Architecture", "ltp": "3-1-0-5", "credits": 4, "labIntegrated": false, "isPureLab": false, "isElective": false}, {"code": "102001", "fullCode": "102001/EC500C", "name": "Applied Electromagnetic Theory", "ltp": "3-1-0-5", "credits": 4, "labIntegrated": false, "isPureLab": false, "isElective": false}, {"code": "102001", "fullCode": "102001/EC500D", "name": "Analog And Digital Communication", "ltp": "3-1-0-5", "credits": 4, "labIntegrated": false, "isPureLab": false, "isElective": false}, {"code": "102001", "fullCode": "102001/EC500E", "name": "VLSI Design", "ltp": "3-0-0-4.5", "credits": 3, "labIntegrated": false, "isPureLab": false, "isElective": false}, {"code": "102001", "fullCode": "102001/EC522S", "name": "Integrated Circuits Lab", "ltp": "0-0-3-1.5", "credits": 2, "labIntegrated": false, "isPureLab": true, "isElective": false}], "S6": [{"code": "102001", "fullCode": "102001/EC600C", "name": "Information Theory And Coding", "ltp": "3-1-0-5", "credits": 4, "labIntegrated": false, "isPureLab": false, "isElective": false}, {"code": "102001", "fullCode": "102001/EC600D", "name": "Wireless And Optical Communication", "ltp": "3-0-0-4.5", "credits": 3, "labIntegrated": false, "isPureLab": false, "isElective": false}, {"code": "102001", "fullCode": "102001/EC600A", "name": "Microwave And Antennas", "ltp": "4-0-3-7.5", "credits": 5, "labIntegrated": true, "isPureLab": false, "isElective": false}, {"code": "102001", "fullCode": "102001/EC600B", "name": "Control Systems", "ltp": "3-1-0-5", "credits": 4, "labIntegrated": false, "isPureLab": false, "isElective": false}, {"code": "102XXX", "fullCode": "102XXX/XX6XXE", "name": "Elective1", "ltp": "3-0-0-4.5", "credits": 3, "labIntegrated": false, "isPureLab": false, "isElective": false}, {"code": "102001", "fullCode": "102001/EC622T", "name": "Mini Project", "ltp": "0-0-2-1", "credits": 1, "labIntegrated": false, "isPureLab": true, "isElective": false}, {"code": "102001", "fullCode": "102001/EC622S", "name": "Communication Lab", "ltp": "0-0-3-1.5", "credits": 2, "labIntegrated": false, "isPureLab": true, "isElective": false}], "S7": [{"code": "102006", "fullCode": "102006/EC722U/102909/CO922I", "name": "Project Work Phase 1/ Internship", "ltp": "0-0-8-4", "credits": 4, "labIntegrated": false, "isPureLab": true, "isElective": false}, {"code": "102006", "fullCode": "102006/EC722T/102909/CO922I", "name": "Seminar/ Internship", "ltp": "0-0-3-1.5", "credits": 2, "labIntegrated": false, "isPureLab": true, "isElective": false}, {"code": "102XXX", "fullCode": "102XXX/XX7XXA/102XXX/XX7XXA", "name": "Elective 2", "ltp": "3-0-0-4.5", "credits": 3, "labIntegrated": false, "isPureLab": false, "isElective": true}, {"code": "102XXX", "fullCode": "102XXX/XX7XXB/102XXX/XX7XXB", "name": "Elective 3", "ltp": "3-0-0-4.5", "credits": 3, "labIntegrated": false, "isPureLab": false, "isElective": true}, {"code": "102XXX", "fullCode": "102XXX/XX7XXC/102XXX/XX7XXC", "name": "Open Elective 1", "ltp": "3-0-0-4.5", "credits": 3, "labIntegrated": false, "isPureLab": false, "isElective": true}, {"code": "102XXX", "fullCode": "102XXX/EC7XXS/102909/CO922I", "name": "Practical Elective/ Internship", "ltp": "0-0-3-1.5", "credits": 2, "labIntegrated": false, "isPureLab": true, "isElective": true}, {"code": "102908", "fullCode": "102908/ES9XXD", "name": "/ Open Elective 3", "ltp": "3-0-0-4.5", "credits": 3, "labIntegrated": false, "isPureLab": false, "isElective": true}], "S8": [{"code": "CORE", "fullCode": "CORE", "name": "L-T-P- 102908/ES9XXD / Open", "ltp": "3-0-0-0", "credits": 3, "labIntegrated": false, "isPureLab": false, "isElective": true}, {"code": "CORE", "fullCode": "CORE", "name": "L-T-P- Elective 3", "ltp": "3-0-0-0", "credits": 3, "labIntegrated": false, "isPureLab": false, "isElective": true}, {"code": "102XXX", "fullCode": "102XXX/XX8XXB/102XXX/XX8XXB", "name": "Elective 5", "ltp": "3-0-0-0", "credits": 3, "labIntegrated": false, "isPureLab": false, "isElective": true}, {"code": "102006", "fullCode": "102006/EC822U/102909/CO922I", "name": "Project Work Phase 2 / Internship", "ltp": "0-0-16-0", "credits": 8, "labIntegrated": false, "isPureLab": true, "isElective": false}, {"code": "102909", "fullCode": "102909/CO822I", "name": "Mandatory Internship", "ltp": "0-0-0-0", "credits": 2, "labIntegrated": false, "isPureLab": false, "isElective": false}]}}, "EE": {"name": "Electrical & Electronics Engineering (EE)", "semesters": {"S1": [{"code": "102908", "fullCode": "102908/CH900A", "name": "Engineering Chemistry", "ltp": "4-0-2-7", "credits": 5, "labIntegrated": true, "isPureLab": false, "isElective": false}, {"code": "102908", "fullCode": "102908/MA100B", "name": "Calculus And Linear Algebra", "ltp": "4-1-0-6.5", "credits": 4, "labIntegrated": false, "isPureLab": false, "isElective": false}, {"code": "102908", "fullCode": "102908/ME900D", "name": "Engineering Graphics", "ltp": "3-0-2-5.5", "credits": 4, "labIntegrated": true, "isPureLab": false, "isElective": false}, {"code": "102906", "fullCode": "102906/CO100E", "name": "Introduction To Electrical And Electronics Engineering", "ltp": "4-0-0-6", "credits": 4, "labIntegrated": false, "isPureLab": false, "isElective": false}, {"code": "102906", "fullCode": "102906/CO922S", "name": "Manufacturing Practices A", "ltp": "0-0-4-2", "credits": 2, "labIntegrated": false, "isPureLab": true, "isElective": false}], "S2": [{"code": "102906", "fullCode": "102906/PH900A", "name": "Engineering Physics A", "ltp": "4-0-2-7", "credits": 5, "labIntegrated": true, "isPureLab": false, "isElective": false}, {"code": "102905", "fullCode": "102905/MA200B", "name": "Calculus And Transforms", "ltp": "4-1-0-6.5", "credits": 4, "labIntegrated": false, "isPureLab": false, "isElective": false}, {"code": "102905", "fullCode": "102905/CE900C", "name": "Applied Mechanics", "ltp": "4-1-0-6.5", "credits": 4, "labIntegrated": false, "isPureLab": false, "isElective": false}, {"code": "102005", "fullCode": "102005/CO200E", "name": "Basics Of Civil And Mechanical Engineering", "ltp": "3-0-2-5.5", "credits": 4, "labIntegrated": true, "isPureLab": false, "isElective": false}, {"code": "102905", "fullCode": "102905/CO200F", "name": "Basics Of C Programming", "ltp": "3-0-2-5.5", "credits": 4, "labIntegrated": true, "isPureLab": false, "isElective": false}], "S3": [{"code": "102005", "fullCode": "102005/EE300A", "name": "Analog Electronics", "ltp": "4-0-3-7.5", "credits": 5, "labIntegrated": true, "isPureLab": false, "isElective": false}, {"code": "102903", "fullCode": "102903/MA300B", "name": "Complex Analysis, Partial Differential Equations And Z- Transforms", "ltp": "4-0-0-6", "credits": 4, "labIntegrated": false, "isPureLab": false, "isElective": false}, {"code": "102005", "fullCode": "102005/EE300C", "name": "Circuits And Network", "ltp": "3-1-0-5", "credits": 4, "labIntegrated": false, "isPureLab": false, "isElective": false}, {"code": "102005", "fullCode": "102005/EE300D", "name": "Electrical Measurements And Measuring Instruments", "ltp": "3-1-0-5", "credits": 4, "labIntegrated": false, "isPureLab": false, "isElective": false}, {"code": "102903", "fullCode": "102903/CO900F", "name": "Management For Engineers", "ltp": "3-0-0-4.5", "credits": 3, "labIntegrated": false, "isPureLab": false, "isElective": false}, {"code": "102005", "fullCode": "102005/EE322S", "name": "Circuits And Measurements Lab", "ltp": "0-0-3-1.5", "credits": 2, "labIntegrated": false, "isPureLab": true, "isElective": false}], "S4": [{"code": "102908", "fullCode": "102908/EN900E", "name": "Communication Skills For Professionals", "ltp": "3-0-0-4.5", "credits": 3, "labIntegrated": false, "isPureLab": false, "isElective": false}, {"code": "102005", "fullCode": "102005/EE400A", "name": "Digital Electronics", "ltp": "4-0-3-7.5", "credits": 5, "labIntegrated": true, "isPureLab": false, "isElective": false}, {"code": "102903", "fullCode": "102903/MA400B", "name": "Probability Distributions, Random Processes And Fuzzy Sets", "ltp": "4-0-0-6", "credits": 4, "labIntegrated": false, "isPureLab": false, "isElective": false}, {"code": "102005", "fullCode": "102005/EE400C", "name": "Electromagnetic Theory", "ltp": "3-1-0-5", "credits": 4, "labIntegrated": false, "isPureLab": false, "isElective": false}, {"code": "102005", "fullCode": "102005/EE400D", "name": "Electrical Machine 1", "ltp": "3-1-0-5", "credits": 4, "labIntegrated": false, "isPureLab": false, "isElective": false}, {"code": "102005", "fullCode": "102005/EE422S", "name": "Electrical Machines Lab 1", "ltp": "0-0-3-1.5", "credits": 2, "labIntegrated": false, "isPureLab": true, "isElective": false}], "S5": [{"code": "102005", "fullCode": "102005/EE500A", "name": "Microcontrollers Based Embedded System", "ltp": "4-0-3-7.5", "credits": 5, "labIntegrated": true, "isPureLab": false, "isElective": false}, {"code": "102005", "fullCode": "102005/EE500B", "name": "Power System 1", "ltp": "3-1-0-5", "credits": 4, "labIntegrated": false, "isPureLab": false, "isElective": false}, {"code": "102005", "fullCode": "102005/EE500C", "name": "Electrical Machines 2", "ltp": "3-1-0-5", "credits": 4, "labIntegrated": false, "isPureLab": false, "isElective": false}, {"code": "102005", "fullCode": "102005/EE500D", "name": "Signal Processing", "ltp": "4-0-0-6", "credits": 4, "labIntegrated": false, "isPureLab": false, "isElective": false}, {"code": "102005", "fullCode": "102005/EE500E", "name": "Linear Control System", "ltp": "3-0-0-4.5", "credits": 3, "labIntegrated": false, "isPureLab": false, "isElective": false}, {"code": "102005", "fullCode": "102005/EE522S", "name": "Electrical Machines Lab 2", "ltp": "0-0-3-1.5", "credits": 2, "labIntegrated": false, "isPureLab": true, "isElective": false}], "S6": [{"code": "102005", "fullCode": "102005/EE600A", "name": "Power System 2", "ltp": "4-0-3-7.5", "credits": 5, "labIntegrated": true, "isPureLab": false, "isElective": false}, {"code": "102005", "fullCode": "102005/EE600B", "name": "Power Electronics", "ltp": "3-1-0-5", "credits": 4, "labIntegrated": false, "isPureLab": false, "isElective": false}, {"code": "102005", "fullCode": "102005/EE600C", "name": "Advanced Control Theory", "ltp": "3-1-0-5", "credits": 4, "labIntegrated": false, "isPureLab": false, "isElective": false}, {"code": "102005", "fullCode": "102005/EE600D", "name": "Electrical System Design", "ltp": "3-0-0-4.5", "credits": 3, "labIntegrated": false, "isPureLab": false, "isElective": false}, {"code": "102XXX", "fullCode": "102XXX/XX6XXE", "name": "Elective 1", "ltp": "3-0-0-4.5", "credits": 3, "labIntegrated": false, "isPureLab": false, "isElective": true}, {"code": "102005", "fullCode": "102005/EE622S", "name": "Power Electronics Lab", "ltp": "0-0-3-1.5", "credits": 2, "labIntegrated": false, "isPureLab": true, "isElective": false}, {"code": "102005", "fullCode": "102005/EE622T", "name": "Mini Project", "ltp": "0-0-2-1", "credits": 1, "labIntegrated": false, "isPureLab": true, "isElective": false}], "S7": [{"code": "102XXX", "fullCode": "102XXX/XX7XXB", "name": "Elective 3", "ltp": "3-0-0-4.5", "credits": 3, "labIntegrated": false, "isPureLab": false, "isElective": true}, {"code": "102XXX", "fullCode": "102XXX/XX7XXA", "name": "Elective 2", "ltp": "3-0-0-4.5", "credits": 3, "labIntegrated": false, "isPureLab": false, "isElective": true}, {"code": "102XXX", "fullCode": "102XXX/XX7XXC", "name": "Open Elective 1", "ltp": "3-0-0-4.5", "credits": 3, "labIntegrated": false, "isPureLab": false, "isElective": true}, {"code": "102908", "fullCode": "102908/ES9XXD/102909/EN9XXD", "name": "Open Elective 2 / Open Elective 3", "ltp": "3-0-0-4.5", "credits": 3, "labIntegrated": false, "isPureLab": false, "isElective": true}, {"code": "102005", "fullCode": "102005/EE722U/102909/CO922I", "name": "Project Work Phase 1/ Internship", "ltp": "0-0-8-4", "credits": 4, "labIntegrated": false, "isPureLab": true, "isElective": false}, {"code": "102XXX", "fullCode": "102XXX/EE7XXS/102909/CO922I", "name": "Practical Elective/ Internship", "ltp": "0-0-3-1.5", "credits": 2, "labIntegrated": false, "isPureLab": true, "isElective": true}, {"code": "102005", "fullCode": "102005/EE722T/102909/CO922I", "name": "Seminar/ Internship", "ltp": "0-0-3-1.5", "credits": 2, "labIntegrated": false, "isPureLab": true, "isElective": false}], "S8": [{"code": "102XXX", "fullCode": "102XXX/XX8XXA", "name": "Elective 4", "ltp": "3-0-0-4.5", "credits": 3, "labIntegrated": false, "isPureLab": false, "isElective": true}, {"code": "102XXX", "fullCode": "102XXX/XX8XXB", "name": "Elective 5", "ltp": "3-0-0-4.5", "credits": 3, "labIntegrated": false, "isPureLab": false, "isElective": true}, {"code": "102908", "fullCode": "102908/ES9XXD/102909/EN9XXD", "name": "Open Elective 2 / Open Elective 3", "ltp": "3-0-0-4.5", "credits": 3, "labIntegrated": false, "isPureLab": false, "isElective": true}, {"code": "102005", "fullCode": "102005/EE822U/102909/CO922I", "name": "Project Work Phase 2 / Internship", "ltp": "0-0-16-8", "credits": 8, "labIntegrated": false, "isPureLab": true, "isElective": false}, {"code": "102909", "fullCode": "102909/CO822I", "name": "Mandatory Internship", "ltp": "0-0-0-0", "credits": 2, "labIntegrated": false, "isPureLab": false, "isElective": false}]}}, "IT": {"name": "Information Technology (IT)", "semesters": {"S1": [{"code": "102908", "fullCode": "102908/CH900A", "name": "Engineering Chemistry", "ltp": "4-0-2-7", "credits": 5, "labIntegrated": true, "isPureLab": false, "isElective": false}, {"code": "102908", "fullCode": "102908/MA100B", "name": "Calculus And Linear Algebra", "ltp": "4-1-0-6.5", "credits": 4, "labIntegrated": false, "isPureLab": false, "isElective": false}, {"code": "102906", "fullCode": "102906/CO100E", "name": "Introduction To Electrical And Electronics Engineering", "ltp": "4-0-0-6", "credits": 4, "labIntegrated": false, "isPureLab": false, "isElective": false}, {"code": "102903", "fullCode": "102903/CO100F", "name": "Introduction To C Programming", "ltp": "3-0-2-5.5", "credits": 4, "labIntegrated": true, "isPureLab": false, "isElective": false}], "S2": [{"code": "102906", "fullCode": "102906/PH900A", "name": "Engineering Physics A", "ltp": "4-0-2-7", "credits": 5, "labIntegrated": true, "isPureLab": false, "isElective": false}, {"code": "102903", "fullCode": "102903/MA200B", "name": "Complex Analysis And Transforms", "ltp": "4-1-0-6.5", "credits": 4, "labIntegrated": false, "isPureLab": false, "isElective": false}, {"code": "102903", "fullCode": "102903/CE200C", "name": "Engineering Mechanics", "ltp": "3-0-0-4.5", "credits": 3, "labIntegrated": false, "isPureLab": false, "isElective": false}, {"code": "102908", "fullCode": "102908/ME900D", "name": "Engineering Graphics", "ltp": "3-0-2-5.5", "credits": 4, "labIntegrated": true, "isPureLab": false, "isElective": false}, {"code": "102902", "fullCode": "102902/CO200F", "name": "Logic System Design", "ltp": "4-0-3-7.5", "credits": 5, "labIntegrated": true, "isPureLab": false, "isElective": false}, {"code": "102906", "fullCode": "102906/CO922S", "name": "Manufacturing Practices A", "ltp": "0-0-4-2", "credits": 2, "labIntegrated": false, "isPureLab": true, "isElective": false}], "S3": [{"code": "102802", "fullCode": "102802/CO300A", "name": "Object Oriented Programming Concepts Using JAVA", "ltp": "4-0-3-7.5", "credits": 5, "labIntegrated": true, "isPureLab": false, "isElective": false}, {"code": "102903", "fullCode": "102903/CO300B", "name": "Data Structures", "ltp": "3-1-0-5", "credits": 4, "labIntegrated": false, "isPureLab": false, "isElective": false}, {"code": "102903", "fullCode": "102903/MA300C", "name": "Discrete Mathematics", "ltp": "4-0-0-6", "credits": 4, "labIntegrated": false, "isPureLab": false, "isElective": false}, {"code": "102902", "fullCode": "102902/CO300D", "name": "Computer Organization And Architecture", "ltp": "3-1-0-5", "credits": 4, "labIntegrated": false, "isPureLab": false, "isElective": false}, {"code": "102908", "fullCode": "102908/EN900E", "name": "Communication Skills For Professionals", "ltp": "3-0-0-4.5", "credits": 3, "labIntegrated": false, "isPureLab": false, "isElective": false}, {"code": "102903", "fullCode": "102903/CO322S", "name": "Data Structures Lab", "ltp": "0-0-3-1.5", "credits": 2, "labIntegrated": false, "isPureLab": true, "isElective": false}], "S4": [{"code": "102902", "fullCode": "102902/CO400A", "name": "Python For Engineers", "ltp": "4-0-3-7.5", "credits": 5, "labIntegrated": true, "isPureLab": false, "isElective": false}, {"code": "102903", "fullCode": "102903/CO400B", "name": "Operating Systems", "ltp": "3-1-0-5", "credits": 4, "labIntegrated": false, "isPureLab": false, "isElective": false}, {"code": "102902", "fullCode": "102902/MA400C", "name": "Probability Distributions, Numerical Analysis And Statistical Methods", "ltp": "4-0-0-6", "credits": 4, "labIntegrated": false, "isPureLab": false, "isElective": false}, {"code": "102902", "fullCode": "102902/CO400D", "name": "Theory Of Computation", "ltp": "3-1-0-5", "credits": 4, "labIntegrated": false, "isPureLab": false, "isElective": false}, {"code": "102903", "fullCode": "102903/CO900E", "name": "Management For Software Engineers", "ltp": "3-0-0-4.5", "credits": 3, "labIntegrated": false, "isPureLab": false, "isElective": false}, {"code": "102902", "fullCode": "102902/CO422S", "name": "Operating Systems Lab", "ltp": "0-0-3-1.5", "credits": 2, "labIntegrated": false, "isPureLab": true, "isElective": false}], "S5": [{"code": "102004", "fullCode": "102004/IT500A", "name": "Web Application Development", "ltp": "4-0-3-7.5", "credits": 5, "labIntegrated": true, "isPureLab": false, "isElective": false}, {"code": "102004", "fullCode": "102004/IT500B", "name": "Data Communication And Networking", "ltp": "3-1-0-5", "credits": 4, "labIntegrated": false, "isPureLab": false, "isElective": false}, {"code": "102903", "fullCode": "102903/CO900C", "name": "Data Base Management Systems", "ltp": "3-1-0-5", "credits": 4, "labIntegrated": false, "isPureLab": false, "isElective": false}, {"code": "102903", "fullCode": "102903/CO500D", "name": "Algorithm Analysis And Design", "ltp": "3-1-0-5", "credits": 4, "labIntegrated": false, "isPureLab": false, "isElective": false}, {"code": "102XXX", "fullCode": "102XXX/XX5XXE", "name": "Elective1", "ltp": "3-0-0-4.5", "credits": 3, "labIntegrated": false, "isPureLab": false, "isElective": false}, {"code": "102903", "fullCode": "102903/CO922S", "name": "Data Base Management Systems Lab", "ltp": "0-0-3-1.5", "credits": 2, "labIntegrated": false, "isPureLab": true, "isElective": false}], "S6": [{"code": "102004", "fullCode": "102004/IT600A", "name": "Internetworking With TCP/IP", "ltp": "4-0-3-7.5", "credits": 5, "labIntegrated": true, "isPureLab": false, "isElective": false}, {"code": "102902", "fullCode": "102902/CO600B", "name": "Security In Computing", "ltp": "3-1-0-5", "credits": 4, "labIntegrated": false, "isPureLab": false, "isElective": false}, {"code": "102004", "fullCode": "102004/IT600C", "name": "Data Mining", "ltp": "3-0-0-5", "credits": 3, "labIntegrated": false, "isPureLab": false, "isElective": false}, {"code": "102902", "fullCode": "102902/CO600D", "name": "AI Concepts", "ltp": "3-0-0-4.5", "credits": 3, "labIntegrated": false, "isPureLab": false, "isElective": false}, {"code": "102XXX", "fullCode": "102XXX/XX6XXE", "name": "Elective 2", "ltp": "3-0-0-4.5", "credits": 3, "labIntegrated": false, "isPureLab": false, "isElective": true}, {"code": "102004", "fullCode": "102004/IT622S", "name": "Predictive Analytics Lab", "ltp": "0-0-3-1.5", "credits": 2, "labIntegrated": false, "isPureLab": true, "isElective": false}, {"code": "102004", "fullCode": "102004/IT622T", "name": "Mini Project", "ltp": "0-0-2-1", "credits": 1, "labIntegrated": false, "isPureLab": true, "isElective": false}], "S7": [{"code": "102908", "fullCode": "102908/ES9XXD", "name": "/ Open Elective 3", "ltp": "3-0-0-4.5", "credits": 3, "labIntegrated": false, "isPureLab": false, "isElective": true}, {"code": "102XXX", "fullCode": "102XXX/XX7XXA/102XXX/XX7XXA", "name": "Elective 3", "ltp": "3-0-0-4.5", "credits": 3, "labIntegrated": false, "isPureLab": false, "isElective": true}, {"code": "102XXX", "fullCode": "102XXX/XX7XXB/102XXX/XX7XXB", "name": "Elective 4", "ltp": "3-0-0-4.5", "credits": 3, "labIntegrated": false, "isPureLab": false, "isElective": true}, {"code": "102XXX", "fullCode": "102XXX/XX7XXC/102XXX/XX7XXC", "name": "Open Elective 1", "ltp": "3-0-0-4.5", "credits": 3, "labIntegrated": false, "isPureLab": false, "isElective": true}, {"code": "102XXX", "fullCode": "102XXX/IT7XXS/102909/CO701I", "name": "Practical Elective/", "ltp": "0-0-3-1.5", "credits": 2, "labIntegrated": false, "isPureLab": true, "isElective": true}, {"code": "CORE", "fullCode": "CORE", "name": "Internship 102004/IT722T/ 102909/CO702I Seminar/ Internship", "ltp": "0-0-3-1.5", "credits": 2, "labIntegrated": false, "isPureLab": true, "isElective": false}, {"code": "102004", "fullCode": "102004/IT722U/102909/CO703I", "name": "Project Work Phase 1/ Internship", "ltp": "0-0-8-4", "credits": 4, "labIntegrated": false, "isPureLab": true, "isElective": false}], "S8": [{"code": "102809", "fullCode": "102809/CO822I", "name": "Mandatory Internship", "ltp": "0-0-0-0", "credits": 2, "labIntegrated": false, "isPureLab": false, "isElective": false}, {"code": "102908", "fullCode": "102908/ES9XXD", "name": "/ Open Elective 3", "ltp": "3-0-0-4.5", "credits": 3, "labIntegrated": false, "isPureLab": false, "isElective": true}, {"code": "102XXX", "fullCode": "102XXX/XX8XXA/102XXX/XX8XXA", "name": "Elective 5", "ltp": "3-0-0-4.5", "credits": 3, "labIntegrated": false, "isPureLab": false, "isElective": true}, {"code": "102XXX", "fullCode": "102XXX/XX8XXB/102XXX/XX8XXB", "name": "Elective 6", "ltp": "3-0-0-4.5", "credits": 3, "labIntegrated": false, "isPureLab": false, "isElective": true}, {"code": "102004", "fullCode": "102004/IT822U/102909/CO822I", "name": "Project Work Phase 2 /", "ltp": "0-0-16-8", "credits": 8, "labIntegrated": false, "isPureLab": true, "isElective": false}]}}, "AE": {"name": "Applied Electronics & Instrumentation Engineering (AE)", "semesters": {"S1": [{"code": "102908", "fullCode": "102908/CH900A", "name": "Engineering Chemistry", "ltp": "4-0-2-7", "credits": 5, "labIntegrated": true, "isPureLab": false, "isElective": false}, {"code": "102908", "fullCode": "102908/MA100B", "name": "Calculus And Linear Algebra", "ltp": "4-1-0-6.5", "credits": 4, "labIntegrated": false, "isPureLab": false, "isElective": false}, {"code": "102905", "fullCode": "102905/CE900C", "name": "Applied Mechanics", "ltp": "4-1-0-6.5", "credits": 4, "labIntegrated": false, "isPureLab": false, "isElective": false}, {"code": "102906", "fullCode": "102906/CO100E", "name": "Introduction To Electrical And Electronics Engineering", "ltp": "4-0-0-6", "credits": 4, "labIntegrated": false, "isPureLab": false, "isElective": false}, {"code": "102906", "fullCode": "102906/CO922S", "name": "Manufacturing Practices A", "ltp": "0-0-4-2", "credits": 2, "labIntegrated": false, "isPureLab": true, "isElective": false}], "S2": [{"code": "102906", "fullCode": "102906/PH900A", "name": "Engineering Physics A", "ltp": "4-0-2-7", "credits": 5, "labIntegrated": true, "isPureLab": false, "isElective": false}, {"code": "102905", "fullCode": "102905/MA200B", "name": "Calculus And Transforms", "ltp": "4-1-0-6.5", "credits": 4, "labIntegrated": false, "isPureLab": false, "isElective": false}, {"code": "102908", "fullCode": "102908/ME900D", "name": "Engineering Graphics", "ltp": "3-0-2-5.5", "credits": 4, "labIntegrated": true, "isPureLab": false, "isElective": false}, {"code": "102002", "fullCode": "102002/CO200E", "name": "Basics Of Instrumentation And Mechanical Engineering", "ltp": "3-0-2-5.5", "credits": 4, "labIntegrated": true, "isPureLab": false, "isElective": false}, {"code": "102905", "fullCode": "102905/CO200F", "name": "Basics Of C Programming", "ltp": "3-0-2-5.5", "credits": 4, "labIntegrated": true, "isPureLab": false, "isElective": false}], "S3": [{"code": "102902", "fullCode": "102902/CO300A", "name": "Logic Circuit Design", "ltp": "4-0-3-7.5", "credits": 5, "labIntegrated": true, "isPureLab": false, "isElective": false}, {"code": "102903", "fullCode": "102903/MA300B", "name": "Complex Analysis, Partial Differential Equations And Z- Transforms", "ltp": "4-0-0-6", "credits": 4, "labIntegrated": false, "isPureLab": false, "isElective": false}, {"code": "102902", "fullCode": "102902/CO300C", "name": "Network Theory", "ltp": "3-1-0-5", "credits": 4, "labIntegrated": false, "isPureLab": false, "isElective": false}, {"code": "102002", "fullCode": "102002/AE300D", "name": "Electronics Devices And Circuits", "ltp": "3-1-0-5", "credits": 4, "labIntegrated": false, "isPureLab": false, "isElective": false}, {"code": "102903", "fullCode": "102903/CO900F", "name": "Management For Engineers", "ltp": "3-0-0-4.5", "credits": 3, "labIntegrated": false, "isPureLab": false, "isElective": false}, {"code": "102002", "fullCode": "102002/AE322S", "name": "Electronics Devices And Circuits Lab", "ltp": "0-0-3-1.5", "credits": 2, "labIntegrated": false, "isPureLab": true, "isElective": false}], "S4": [{"code": "102002", "fullCode": "102002/AE400A", "name": "Analog Integrated Circuits", "ltp": "4-0-3-7.5", "credits": 5, "labIntegrated": true, "isPureLab": false, "isElective": false}, {"code": "102903", "fullCode": "102903/MA400B", "name": "Probability Distributions, Random Processes And Fuzzy Sets", "ltp": "4-0-0-6", "credits": 4, "labIntegrated": false, "isPureLab": false, "isElective": false}, {"code": "102902", "fullCode": "102902/CO400C", "name": "Signals And Systems", "ltp": "3-1-0-5", "credits": 4, "labIntegrated": false, "isPureLab": false, "isElective": false}, {"code": "102002", "fullCode": "102002/AE400D", "name": "Transducers And Advanced Instrumentation", "ltp": "3-1-0-5", "credits": 4, "labIntegrated": false, "isPureLab": false, "isElective": false}, {"code": "102908", "fullCode": "102908/EN900E", "name": "Communication Skills For Professionals", "ltp": "3-0-0-4.5", "credits": 3, "labIntegrated": false, "isPureLab": false, "isElective": false}, {"code": "102002", "fullCode": "102002/AE422S", "name": "Transducers And Virtual Instrumentation Lab", "ltp": "0-0-3-1.5", "credits": 2, "labIntegrated": false, "isPureLab": true, "isElective": false}], "S5": [{"code": "102002", "fullCode": "102002/AE500A", "name": "Computer Architecture And Embedded Systems", "ltp": "4-0-3-7.5", "credits": 5, "labIntegrated": true, "isPureLab": false, "isElective": false}, {"code": "102002", "fullCode": "102002/AE500B", "name": "Discrete Time Signal Processing", "ltp": "3-1-0-5", "credits": 4, "labIntegrated": false, "isPureLab": false, "isElective": false}, {"code": "102002", "fullCode": "102002/AE500C", "name": "Control Engineering", "ltp": "3-1-0-5", "credits": 4, "labIntegrated": false, "isPureLab": false, "isElective": false}, {"code": "102002", "fullCode": "102002/AE500D", "name": "Industrial Instrumentation", "ltp": "4-0-0-6", "credits": 4, "labIntegrated": false, "isPureLab": false, "isElective": false}, {"code": "102002", "fullCode": "102002/AE500E", "name": "Internet Of Things", "ltp": "3-0-0-4.5", "credits": 3, "labIntegrated": false, "isPureLab": false, "isElective": false}, {"code": "102002", "fullCode": "102002/AE522S", "name": "Control And Signal Processing Lab", "ltp": "0-0-3-1.5", "credits": 2, "labIntegrated": false, "isPureLab": true, "isElective": false}], "S6": [{"code": "102002", "fullCode": "102002/AE600A", "name": "Process Dynamics And Industrial Automation", "ltp": "4-0-3-7.5", "credits": 5, "labIntegrated": true, "isPureLab": false, "isElective": false}, {"code": "102002", "fullCode": "102002/AE600B", "name": "VLSI Circuit Design", "ltp": "3-1-0-5", "credits": 4, "labIntegrated": false, "isPureLab": false, "isElective": false}, {"code": "102002", "fullCode": "102002/AE600C", "name": "Industrial Power Electronics", "ltp": "3-1-0-5", "credits": 4, "labIntegrated": false, "isPureLab": false, "isElective": false}, {"code": "102002", "fullCode": "102002/AE600D", "name": "Communication Engineering", "ltp": "3-0-0-4.5", "credits": 3, "labIntegrated": false, "isPureLab": false, "isElective": false}, {"code": "102002", "fullCode": "102002/AE622S", "name": "Power Electronics Lab", "ltp": "0-0-3-1.5", "credits": 2, "labIntegrated": false, "isPureLab": true, "isElective": false}, {"code": "102002", "fullCode": "102002/AE622T", "name": "Mini Project", "ltp": "0-0-2-1", "credits": 1, "labIntegrated": false, "isPureLab": true, "isElective": false}], "S7": [{"code": "CORE", "fullCode": "CORE", "name": "102908/ES9XXD /Open Elective", "ltp": "3-0-0-4.5", "credits": 3, "labIntegrated": false, "isPureLab": false, "isElective": true}, {"code": "CORE", "fullCode": "CORE", "name": "3", "ltp": "3-0-0-4.5", "credits": 3, "labIntegrated": false, "isPureLab": false, "isElective": true}, {"code": "102XXX", "fullCode": "102XXX/XX7XXB/102XXX/XX7XXB", "name": "Elective 3", "ltp": "3-0-0-4.5", "credits": 3, "labIntegrated": false, "isPureLab": false, "isElective": true}, {"code": "102XXX", "fullCode": "102XXX/XX7XXC/102XXX/XX7XXC", "name": "Open Elective 1", "ltp": "3-0-0-4.5", "credits": 3, "labIntegrated": false, "isPureLab": false, "isElective": true}, {"code": "102XXX", "fullCode": "102XXX/AE7XXS/102909/CO922I", "name": "Practical Elective/Internship", "ltp": "0-0-3-1.5", "credits": 2, "labIntegrated": false, "isPureLab": true, "isElective": true}, {"code": "102002", "fullCode": "102002/AE722T/102909/CO922I", "name": "Seminar/Internship", "ltp": "0-0-3-1.5", "credits": 2, "labIntegrated": false, "isPureLab": true, "isElective": false}, {"code": "102002", "fullCode": "102002/AE722U/102909/CO922I", "name": "Project Work Phase 1/Internship", "ltp": "0-0-8-4", "credits": 4, "labIntegrated": false, "isPureLab": true, "isElective": false}], "S8": [{"code": "CORE", "fullCode": "CORE", "name": "102908/ES9XXD /Open Elective 3", "ltp": "3-0-0-4.5", "credits": 3, "labIntegrated": false, "isPureLab": false, "isElective": true}, {"code": "102XXX", "fullCode": "102XXX/XX8XXA/102XXX/XX8XXA", "name": "Elective4/MOOC/Self- Study*", "ltp": "3-0-0-4.5", "credits": 3, "labIntegrated": false, "isPureLab": false, "isElective": false}, {"code": "102XXX", "fullCode": "102XXX/XX8XXB/102XXX/XX8XXB", "name": "Elective5/ MOOC/Self-Study*", "ltp": "3-0-0-4.5", "credits": 3, "labIntegrated": false, "isPureLab": false, "isElective": false}, {"code": "102909", "fullCode": "102909/CO822I", "name": "Mandatory Internship", "ltp": "0-0-0-0", "credits": 2, "labIntegrated": false, "isPureLab": false, "isElective": false}, {"code": "102002", "fullCode": "102002/AE822U/102909/CO922I", "name": "Project Work Phase 2/Internship", "ltp": "0-0-16-8", "credits": 8, "labIntegrated": false, "isPureLab": true, "isElective": false}, {"code": "102902", "fullCode": "102902/CO822T", "name": "Mini Project", "ltp": "0-0-6-3", "credits": 3, "labIntegrated": false, "isPureLab": true, "isElective": false}]}}, "ME": {"name": "Mechanical Engineering (ME)", "semesters": {"S1": [{"code": "102902", "fullCode": "102902/PH900A", "name": "Engineering Physics B", "ltp": "4-0-2-7", "credits": 5, "labIntegrated": true, "isPureLab": false, "isElective": false}, {"code": "102908", "fullCode": "102908/MA100B", "name": "Calculus And Linear Algebra", "ltp": "4-1-0-6.5", "credits": 4, "labIntegrated": false, "isPureLab": false, "isElective": false}, {"code": "102908", "fullCode": "102908/ME900D", "name": "Engineering Graphics", "ltp": "3-0-2-5.5", "credits": 4, "labIntegrated": true, "isPureLab": false, "isElective": false}, {"code": "102902", "fullCode": "102902/CO100E", "name": "Introduction To Civil And Mechanical Engineering", "ltp": "4-0-0-6", "credits": 4, "labIntegrated": false, "isPureLab": false, "isElective": false}, {"code": "102902", "fullCode": "102902/CO122S", "name": "Manufacturing Practices B", "ltp": "0-0-4-2", "credits": 2, "labIntegrated": false, "isPureLab": true, "isElective": false}], "S2": [{"code": "102908", "fullCode": "102908/CH900A", "name": "Engineering Chemistry", "ltp": "4-0-2-7", "credits": 5, "labIntegrated": true, "isPureLab": false, "isElective": false}, {"code": "102905", "fullCode": "102905/MA200B", "name": "Calculus And Transforms", "ltp": "4-1-0-6.5", "credits": 4, "labIntegrated": false, "isPureLab": false, "isElective": false}, {"code": "102905", "fullCode": "102905/CE900C", "name": "Applied Mechanics", "ltp": "4-1-0-6.5", "credits": 4, "labIntegrated": false, "isPureLab": false, "isElective": false}, {"code": "102902", "fullCode": "102902/CO200E", "name": "Basics Of Electrical And Electronics Engineering", "ltp": "3-0-2-5.5", "credits": 4, "labIntegrated": true, "isPureLab": false, "isElective": false}, {"code": "102905", "fullCode": "102905/CO200F", "name": "Basics Of C Programming", "ltp": "3-0-2-5.5", "credits": 4, "labIntegrated": true, "isPureLab": false, "isElective": false}], "S3": [{"code": "102006", "fullCode": "102006/ME300A", "name": "Mechanics Of Materials", "ltp": "4-0-3-7.5", "credits": 5, "labIntegrated": true, "isPureLab": false, "isElective": false}, {"code": "102902", "fullCode": "102902/MA300B", "name": "Complex Analysis And Partial Differential Equations", "ltp": "4-0-0-6", "credits": 4, "labIntegrated": false, "isPureLab": false, "isElective": false}, {"code": "102006", "fullCode": "102006/ME300C", "name": "Engineering Thermodynamics", "ltp": "3-1-0-5", "credits": 4, "labIntegrated": false, "isPureLab": false, "isElective": false}, {"code": "102006", "fullCode": "102006/ME300D", "name": "Materials Science And Engineering", "ltp": "3-1-0-5", "credits": 4, "labIntegrated": false, "isPureLab": false, "isElective": false}, {"code": "102908", "fullCode": "102908/EN900E", "name": "Communication Skills For Professionals", "ltp": "3-0-0-4.5", "credits": 3, "labIntegrated": false, "isPureLab": false, "isElective": false}, {"code": "102006", "fullCode": "102006/ME322S", "name": "Computer Aided Modelling Lab", "ltp": "0-0-3-1.5", "credits": 2, "labIntegrated": false, "isPureLab": true, "isElective": false}], "S4": [{"code": "102006", "fullCode": "102006/ME400A", "name": "Machine Tools And Metrology", "ltp": "4-0-3-7.5", "credits": 5, "labIntegrated": true, "isPureLab": false, "isElective": false}, {"code": "102902", "fullCode": "102902/MA400B", "name": "Probability Distributions And Advanced Computational Methods", "ltp": "4-0-0-6", "credits": 4, "labIntegrated": false, "isPureLab": false, "isElective": false}, {"code": "102006", "fullCode": "102006/ME400C", "name": "Fluid Mechanics And Hydraulic Machines", "ltp": "3-1-0-5", "credits": 4, "labIntegrated": false, "isPureLab": false, "isElective": false}, {"code": "102006", "fullCode": "102006/ME400D", "name": "Thermal Systems Engineering", "ltp": "3-1-0-5", "credits": 4, "labIntegrated": false, "isPureLab": false, "isElective": false}, {"code": "102006", "fullCode": "102006/ME900E", "name": "Production And Operations Management", "ltp": "3-0-0-4.5", "credits": 3, "labIntegrated": false, "isPureLab": false, "isElective": false}, {"code": "102006", "fullCode": "102006/ME422S", "name": "Fluid Mechanics And Hydraulic Machines Lab", "ltp": "0-0-3-1.5", "credits": 2, "labIntegrated": false, "isPureLab": true, "isElective": false}], "S5": [{"code": "102006", "fullCode": "102006/ME500A", "name": "Heat And Mass Transfer", "ltp": "4-0-3-7.5", "credits": 5, "labIntegrated": true, "isPureLab": false, "isElective": false}, {"code": "102006", "fullCode": "102006/ME500B", "name": "Theory Of Machines", "ltp": "3-1-0-5", "credits": 4, "labIntegrated": false, "isPureLab": false, "isElective": false}, {"code": "102006", "fullCode": "102006/ME500C", "name": "Design Of Machine Elements", "ltp": "3-1-0-5", "credits": 4, "labIntegrated": false, "isPureLab": false, "isElective": false}, {"code": "102006", "fullCode": "102006/ME500D", "name": "Mechatronics And Industrial Automation", "ltp": "4-0-0-6", "credits": 4, "labIntegrated": false, "isPureLab": false, "isElective": false}, {"code": "102006", "fullCode": "102006/ME500E", "name": "Manufacturing Processes", "ltp": "3-0-0-4.5", "credits": 3, "labIntegrated": false, "isPureLab": false, "isElective": false}, {"code": "102006", "fullCode": "102006/ME522S", "name": "Thermal Engineering Lab", "ltp": "0-0-3-1.5", "credits": 2, "labIntegrated": false, "isPureLab": true, "isElective": false}], "S6": [{"code": "102006", "fullCode": "102006/ME600A", "name": "Advanced Manufacturing Technology", "ltp": "4-0-3-7.5", "credits": 5, "labIntegrated": true, "isPureLab": false, "isElective": false}, {"code": "102006", "fullCode": "102006/ME600B", "name": "Dynamics Of Machines", "ltp": "3-1-0-5", "credits": 4, "labIntegrated": false, "isPureLab": false, "isElective": false}, {"code": "102006", "fullCode": "102006/ME600C", "name": "Refrigeration And Air-conditioning", "ltp": "3-1-0-5", "credits": 4, "labIntegrated": false, "isPureLab": false, "isElective": false}, {"code": "102006", "fullCode": "102006/ME600D", "name": "Design Of Transmission Elements", "ltp": "3-0-0-4.5", "credits": 3, "labIntegrated": false, "isPureLab": false, "isElective": false}, {"code": "102006", "fullCode": "102006/ME622T", "name": "Mini Project", "ltp": "0-0-2-1", "credits": 1, "labIntegrated": false, "isPureLab": true, "isElective": false}, {"code": "102006", "fullCode": "102006/ME622S", "name": "Measurements And Metallurgical Testing Lab", "ltp": "0-0-3-1.5", "credits": 2, "labIntegrated": false, "isPureLab": true, "isElective": false}], "S7": [{"code": "102908", "fullCode": "102908/ES9XXD", "name": "/ Open Elective 3", "ltp": "3-0-0-4.5", "credits": 3, "labIntegrated": false, "isPureLab": false, "isElective": true}, {"code": "102XXX", "fullCode": "102XXX/XX7XXA/102XXX/XX7XXA", "name": "Elective 2", "ltp": "3-0-0-4.5", "credits": 3, "labIntegrated": false, "isPureLab": false, "isElective": true}, {"code": "CORE", "fullCode": "CORE", "name": "", "ltp": "3-0-0-4.5", "credits": 3, "labIntegrated": false, "isPureLab": false, "isElective": false}, {"code": "CORE", "fullCode": "CORE", "name": "", "ltp": "3-0-0-4.5", "credits": 3, "labIntegrated": false, "isPureLab": false, "isElective": false}, {"code": "102006", "fullCode": "102006/ME722U/102909/CO922I", "name": "Project Work Phase 1/ Internship", "ltp": "0-0-8-4", "credits": 4, "labIntegrated": false, "isPureLab": true, "isElective": false}, {"code": "102XXX", "fullCode": "102XXX/ME7XXS/102909/CO922I", "name": "Practical Elective/ Internship", "ltp": "0-0-3-1.5", "credits": 2, "labIntegrated": false, "isPureLab": true, "isElective": true}, {"code": "102006", "fullCode": "102006/ME722T/102909/CO922I", "name": "Seminar/ Internship", "ltp": "0-0-3-1.5", "credits": 2, "labIntegrated": false, "isPureLab": true, "isElective": false}], "S8": [{"code": "102908", "fullCode": "102908/ES9XXD", "name": "/ Open Elective 3", "ltp": "3-0-0-4.5", "credits": 3, "labIntegrated": false, "isPureLab": false, "isElective": true}, {"code": "CORE", "fullCode": "CORE", "name": "", "ltp": "3-0-0-4.5", "credits": 3, "labIntegrated": false, "isPureLab": false, "isElective": false}, {"code": "CORE", "fullCode": "CORE", "name": "", "ltp": "3-0-0-4.5", "credits": 3, "labIntegrated": false, "isPureLab": false, "isElective": false}, {"code": "102006", "fullCode": "102006/ME822U/102909/CO922I", "name": "Project Work Phase 2 / Internship", "ltp": "0-0-16-8", "credits": 8, "labIntegrated": false, "isPureLab": true, "isElective": false}, {"code": "102909", "fullCode": "102909/CO822I", "name": "Mandatory Internship", "ltp": "0-0-0-0", "credits": 2, "labIntegrated": false, "isPureLab": false, "isElective": false}]}}, "CE": {"name": "Civil Engineering (CE)", "semesters": {"S1": [{"code": "102902", "fullCode": "102902/PH900A", "name": "Engineering Physics B", "ltp": "4-0-2-7", "credits": 5, "labIntegrated": true, "isPureLab": false, "isElective": false}, {"code": "102908", "fullCode": "102908/MA100B", "name": "Calculus And Linear Algebra", "ltp": "4-1-0-6.5", "credits": 4, "labIntegrated": false, "isPureLab": false, "isElective": false}, {"code": "102908", "fullCode": "102908/ME900D", "name": "Engineering Graphics", "ltp": "3-0-2-5.5", "credits": 4, "labIntegrated": true, "isPureLab": false, "isElective": false}, {"code": "102902", "fullCode": "102902/CO100E", "name": "Introduction To Civil And Mechanical Engineering", "ltp": "4-0-0-6", "credits": 4, "labIntegrated": false, "isPureLab": false, "isElective": false}, {"code": "102902", "fullCode": "102902/CO122S", "name": "Manufacturing Practices B", "ltp": "0-0-4-2", "credits": 2, "labIntegrated": false, "isPureLab": true, "isElective": false}], "S2": [{"code": "102908", "fullCode": "102908/CH900A", "name": "Engineering Chemistry", "ltp": "4-0-2-7", "credits": 5, "labIntegrated": true, "isPureLab": false, "isElective": false}, {"code": "102905", "fullCode": "102905/MA200B", "name": "Calculus And Transforms", "ltp": "4-1-0-6.5", "credits": 4, "labIntegrated": false, "isPureLab": false, "isElective": false}, {"code": "102905", "fullCode": "102905/CE900C", "name": "Applied Mechanics", "ltp": "4-1-0-6.5", "credits": 4, "labIntegrated": false, "isPureLab": false, "isElective": false}, {"code": "102902", "fullCode": "102902/CO200E", "name": "Basics Of Electrical And Electronics Engineering", "ltp": "3-0-2-5.5", "credits": 4, "labIntegrated": true, "isPureLab": false, "isElective": false}, {"code": "102905", "fullCode": "102905/CO200F", "name": "Basics Of C Programming", "ltp": "3-0-2-5.5", "credits": 4, "labIntegrated": true, "isPureLab": false, "isElective": false}], "S3": [{"code": "102007", "fullCode": "102007/CE300A", "name": "Geomatics And Surveying Practices", "ltp": "4-0-3-7.5", "credits": 5, "labIntegrated": true, "isPureLab": false, "isElective": false}, {"code": "102902", "fullCode": "102902/MA300B", "name": "Complex Analysis And Partial Differential Equations", "ltp": "4-0-0-6", "credits": 4, "labIntegrated": false, "isPureLab": false, "isElective": false}, {"code": "102007", "fullCode": "102007/CE300C", "name": "Mechanics Of Solids", "ltp": "3-1-0-5", "credits": 4, "labIntegrated": false, "isPureLab": false, "isElective": false}, {"code": "102007", "fullCode": "102007/CE300D", "name": "Fluid Mechanics", "ltp": "4-0-0-6", "credits": 4, "labIntegrated": false, "isPureLab": false, "isElective": false}, {"code": "102908", "fullCode": "102908/EN900E", "name": "Communication Skills For Professionals", "ltp": "3-0-0-4.5", "credits": 3, "labIntegrated": false, "isPureLab": false, "isElective": false}, {"code": "102007", "fullCode": "102007/CE322S", "name": "Fluid Mechanics Lab", "ltp": "0-0-3-1.5", "credits": 2, "labIntegrated": false, "isPureLab": true, "isElective": false}], "S4": [{"code": "102007", "fullCode": "102007/CE900E", "name": "Construction Planning And Management", "ltp": "3-0-0-4.5", "credits": 3, "labIntegrated": false, "isPureLab": false, "isElective": false}, {"code": "102007", "fullCode": "102007/CE400A", "name": "Transportation Engineering And Experimental Practices", "ltp": "4-0-3-7.5", "credits": 5, "labIntegrated": true, "isPureLab": false, "isElective": false}, {"code": "102902", "fullCode": "102902/MA400B", "name": "Probability Distributions And Advanced Computational Methods", "ltp": "4-0-0-6", "credits": 4, "labIntegrated": false, "isPureLab": false, "isElective": false}, {"code": "102007", "fullCode": "102007/CE400C", "name": "Structural Analysis I", "ltp": "3-1-0-5", "credits": 4, "labIntegrated": false, "isPureLab": false, "isElective": false}, {"code": "102007", "fullCode": "102007/CE400D", "name": "Construction Technology And Building Drawing", "ltp": "3-1-0-5", "credits": 4, "labIntegrated": false, "isPureLab": false, "isElective": false}, {"code": "102007", "fullCode": "102007/CE422S", "name": "Material Testing Lab", "ltp": "0-0-3-1.5", "credits": 2, "labIntegrated": false, "isPureLab": true, "isElective": false}], "S5": [{"code": "102007", "fullCode": "102007/CE500A", "name": "Structural Analysis II And Software Practices", "ltp": "4-0-3-7.5", "credits": 5, "labIntegrated": true, "isPureLab": false, "isElective": false}, {"code": "102007", "fullCode": "102007/CE500B", "name": "Geotechnical Engineering I", "ltp": "3-1-0-5", "credits": 4, "labIntegrated": false, "isPureLab": false, "isElective": false}, {"code": "102007", "fullCode": "102007/CE500C", "name": "Design Of Concrete Structures", "ltp": "3-1-0-5", "credits": 4, "labIntegrated": false, "isPureLab": false, "isElective": false}, {"code": "102007", "fullCode": "102007/CE500D", "name": "Quantity Surveying And Estimation Practices", "ltp": "3-1-0-5", "credits": 4, "labIntegrated": false, "isPureLab": false, "isElective": false}, {"code": "102007", "fullCode": "102007/CE500E", "name": "Hydrology And Water Resources Engineering", "ltp": "3-0-0-4.5", "credits": 3, "labIntegrated": false, "isPureLab": false, "isElective": false}, {"code": "102007", "fullCode": "102007/CE522S", "name": "Concrete Technology Lab", "ltp": "0-0-3-1.5", "credits": 2, "labIntegrated": false, "isPureLab": true, "isElective": false}], "S6": [{"code": "102007", "fullCode": "102007/CE600A", "name": "Environmental Engineering And Experimental Practices", "ltp": "4-0-3-7.5", "credits": 5, "labIntegrated": true, "isPureLab": false, "isElective": false}, {"code": "102007", "fullCode": "102007/CE600B", "name": "Design Of Hydraulic Structures", "ltp": "4-0-0-6", "credits": 4, "labIntegrated": false, "isPureLab": false, "isElective": false}, {"code": "102007", "fullCode": "102007/CE600C", "name": "Design Of Steel Structures", "ltp": "3-1-0-5", "credits": 4, "labIntegrated": false, "isPureLab": false, "isElective": false}, {"code": "102007", "fullCode": "102007/CE600D", "name": "Geotechnical Engineering II", "ltp": "3-0-0-4.5", "credits": 3, "labIntegrated": false, "isPureLab": false, "isElective": false}, {"code": "102007", "fullCode": "102007/CE622T", "name": "Mini Project", "ltp": "0-0-2-1", "credits": 1, "labIntegrated": false, "isPureLab": true, "isElective": false}, {"code": "102007", "fullCode": "102007/CE622S", "name": "Geotechnical Engineering Lab", "ltp": "0-0-3-1.5", "credits": 2, "labIntegrated": false, "isPureLab": true, "isElective": false}], "S7": [{"code": "CE7XXA", "fullCode": "102007/CE7XXA", "name": "Elective 2", "ltp": "3-0-0-4.5", "credits": 3, "labIntegrated": false, "isPureLab": false, "isElective": true}, {"code": "CE7XXB", "fullCode": "102007/CE7XXB", "name": "Elective 3", "ltp": "3-0-0-4.5", "credits": 3, "labIntegrated": false, "isPureLab": false, "isElective": true}, {"code": "XX7XXC", "fullCode": "102XXX/XX7XXC", "name": "Open Elective 1", "ltp": "3-0-0-4.5", "credits": 3, "labIntegrated": false, "isPureLab": false, "isElective": true}, {"code": "ES9XXD", "fullCode": "102908/ES9XXD", "name": "Open Elective 2 / Open Elective 3", "ltp": "3-0-0-4.5", "credits": 3, "labIntegrated": false, "isPureLab": false, "isElective": true}, {"code": "CE7XXS", "fullCode": "102007/CE7XXS", "name": "Practical Elective", "ltp": "0-0-3-1.5", "credits": 2, "labIntegrated": false, "isPureLab": true, "isElective": true}, {"code": "102007", "fullCode": "102007/CE722T", "name": "Seminar", "ltp": "0-0-3-1.5", "credits": 2, "labIntegrated": false, "isPureLab": true, "isElective": false}, {"code": "102007", "fullCode": "102007/CE722U", "name": "Project Work Phase 1", "ltp": "0-0-8-4", "credits": 4, "labIntegrated": false, "isPureLab": true, "isElective": false}], "S8": [{"code": "CE8XXA", "fullCode": "102007/CE8XXA", "name": "Elective 4", "ltp": "3-0-0-4.5", "credits": 3, "labIntegrated": false, "isPureLab": false, "isElective": true}, {"code": "CE8XXB", "fullCode": "102007/CE8XXB", "name": "Elective 5", "ltp": "3-0-0-4.5", "credits": 3, "labIntegrated": false, "isPureLab": false, "isElective": true}, {"code": "ES9XXD", "fullCode": "102908/ES9XXD", "name": "Open Elective 2 / Open Elective 3", "ltp": "3-0-0-4.5", "credits": 3, "labIntegrated": false, "isPureLab": false, "isElective": true}, {"code": "102908", "fullCode": "102908/CO822I", "name": "Internship", "ltp": "0-0-0-0", "credits": 2, "labIntegrated": false, "isPureLab": false, "isElective": false}, {"code": "102007", "fullCode": "102007/CE822U", "name": "Project Work Phase 2", "ltp": "0-0-16-8", "credits": 8, "labIntegrated": false, "isPureLab": true, "isElective": false}]}}};
+
+    const DEFAULT_MODULES = (topic) => [
+      { num: 1, title: `Module 1: ${topic} Fundamentals`, topics: 'Core definitions, mathematical preliminaries, and foundational principles.' },
+      { num: 2, title: `Module 2: Core Models & Analysis`, topics: 'Analytical techniques, standard theorems, and structured problem solving.' },
+      { num: 3, title: `Module 3: Design & Implementation`, topics: 'System architecture, practical algorithms, and applied engineering workflows.' },
+      { num: 4, title: `Module 4: Optimization & Evaluation`, topics: 'Performance metrics, trade-off analysis, and fault/error handling.' },
+      { num: 5, title: `Module 5: Applications & Case Studies`, topics: 'Industry use cases, emerging tools, and integrated project concepts.' }
+    ];
+
+    function getSubjectsFor(branchId, semId) {
+      const list = (RSET_2023_CURRICULUM[branchId]?.semesters?.[semId]) || [];
+      return list.map(item => ({
+        ...item,
+        maxSessional: item.labIntegrated ? 150 : 50,
+        maxEndSem: 100,
+        modules: DEFAULT_MODULES(item.name)
+      }));
+    }
+
+    function pctToGrade(pct) {
+      for (const g of GRADING_SCALE) {
+        if (pct >= g.min) return g;
+      }
+      return GRADING_SCALE[GRADING_SCALE.length - 1];
+    }
+
+    function showToast(msg) {
+      const el = document.getElementById('toast');
+      document.getElementById('toast-msg').textContent = msg;
+      el.classList.remove('hidden');
+      el.classList.add('flex');
+      clearTimeout(window.__toastTimer);
+      window.__toastTimer = setTimeout(() => {
+        el.classList.add('hidden');
+        el.classList.remove('flex');
+      }, 3200);
+    }
+
+    // --- State ---
+    let currentView = 'hub';
+    let aimerState = {
+      branch: '',
+      sem: '',
+      target: 8.5,
+      subjects: [] // { ...sub, targetPct, locked }
+    };
+
+    // --- Onboarding Gate ---
+    function initOnboarding() {
+      let onboarded = false;
+      try {
+        onboarded = localStorage.getItem('rset_cgpa_onboarded') === 'true';
+      } catch (e) {}
+      if (!onboarded) {
+        document.getElementById('onboarding-gate').classList.remove('hidden');
+      }
+    }
+
+    document.getElementById('get-started-btn').addEventListener('click', () => {
+      try {
+        localStorage.setItem('rset_cgpa_onboarded', 'true');
+      } catch (e) {}
+      document.getElementById('onboarding-gate').classList.add('hidden');
+      showToast('Welcome! Choose any of the 3 platforms to begin.');
+    });
+
+    document.getElementById('replay-intro-btn').addEventListener('click', () => {
+      document.getElementById('onboarding-gate').classList.remove('hidden');
+    });
+
+    // --- View Navigation ---
+    function switchView(view) {
+      currentView = view;
+      ['hub', 'calc', 'aimer', 'guide'].forEach(v => {
+        document.getElementById(`view-${v}`).classList.toggle('hidden', v !== view);
+      });
+      const backBtn = document.getElementById('nav-back-hub-btn');
+      if (view === 'hub') {
+        backBtn.classList.add('hidden');
+        backBtn.classList.remove('inline-flex');
+      } else {
+        backBtn.classList.remove('hidden');
+        backBtn.classList.add('inline-flex');
+      }
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    document.querySelectorAll('[data-open-view]').forEach(btn => {
+      btn.addEventListener('click', () => switchView(btn.getAttribute('data-open-view')));
+    });
+    document.getElementById('nav-home-btn').addEventListener('click', () => switchView('hub'));
+    document.getElementById('nav-back-hub-btn').addEventListener('click', () => switchView('hub'));
+
+    // --- Populate Branch & Semester Dropdowns ---
+    function populateDropdowns(branchId, semId) {
+      const bSel = document.getElementById(branchId);
+      const sSel = document.getElementById(semId);
+      BRANCHES.forEach(b => {
+        const opt = document.createElement('option');
+        opt.value = b.id;
+        opt.textContent = b.name;
+        bSel.appendChild(opt);
+      });
+      for (let i = 1; i <= 8; i++) {
+        const opt = document.createElement('option');
+        opt.value = `S${i}`;
+        opt.textContent = `Semester ${i} (S${i})`;
+        sSel.appendChild(opt);
+      }
+    }
+    populateDropdowns('calc-branch', 'calc-sem');
+    populateDropdowns('aimer-branch', 'aimer-sem');
+    populateDropdowns('guide-branch', 'guide-sem');
+
+    // ==========================================
+    // PLATFORM 1: CALCULATE CGPA
+    // ==========================================
+    let calcSubjects = [];
+
+    document.getElementById('calc-branch').addEventListener('change', (e) => {
+      const hasBranch = !!e.target.value;
+      document.getElementById('calc-sem-wrap').classList.toggle('hidden', !hasBranch);
+      document.getElementById('calc-sem').value = '';
+      document.getElementById('calc-prev-wrap').classList.add('hidden');
+      document.getElementById('calc-subjects-wrap').classList.add('hidden');
+      document.getElementById('calc-print-btn').classList.add('hidden');
+    });
+
+    document.getElementById('calc-sem').addEventListener('change', (e) => {
+      const branch = document.getElementById('calc-branch').value;
+      const sem = e.target.value;
+      if (!branch || !sem) {
+        document.getElementById('calc-prev-wrap').classList.add('hidden');
+        document.getElementById('calc-subjects-wrap').classList.add('hidden');
+        return;
+      }
+      calcSubjects = getSubjectsFor(branch, sem);
+      renderCalcSubjects();
+      const isS1 = sem === 'S1';
+      document.getElementById('calc-prev-wrap').classList.toggle('hidden', isS1);
+      if (isS1) {
+        document.getElementById('calc-include-prev').checked = false;
+        document.getElementById('calc-prev-fields').classList.add('hidden');
+      }
+      document.getElementById('calc-subjects-wrap').classList.remove('hidden');
+      document.getElementById('calc-result-card').classList.add('hidden');
+      document.getElementById('calc-print-btn').classList.add('hidden');
+    });
+
+    document.getElementById('calc-include-prev').addEventListener('change', (e) => {
+      document.getElementById('calc-prev-fields').classList.toggle('hidden', !e.target.checked);
+    });
+
+    function renderCalcSubjects() {
+      const container = document.getElementById('calc-subject-list');
+      container.innerHTML = '';
+      calcSubjects.forEach((sub, idx) => {
+        const badge = sub.isElective
+          ? '<span class="rounded-md bg-purple-50 px-2 py-0.5 text-[11px] font-semibold text-purple-700">Elective Slot</span>'
+          : sub.labIntegrated
+            ? '<span class="rounded-md bg-blue-50 px-2 py-0.5 text-[11px] font-semibold text-blue-700">Lab-Integrated</span>'
+            : '<span class="rounded-md bg-slate-100 px-2 py-0.5 text-[11px] font-semibold text-slate-600">Theory</span>';
+
+        const row = document.createElement('div');
+        row.className = 'rounded-xl border border-slate-200 bg-slate-50/70 p-4';
+        row.innerHTML = `
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+            <div>
+              <span class="text-xs font-semibold text-slate-500">${sub.fullCode || sub.code} • ${sub.credits} Credits</span>
+              <h3 class="text-sm font-bold text-slate-900">${sub.name}</h3>
+            </div>
+            ${badge}
+          </div>
+          <div class="grid gap-3 sm:grid-cols-2">
+            <div>
+              <label class="block text-[11px] font-medium text-slate-600 mb-1">Sessional Marks (Max ${sub.maxSessional}${sub.labIntegrated ? ' • Lab-Integrated' : ''})</label>
+              <input data-calc-idx="${idx}" data-field="sessional" type="number" min="0" max="${sub.maxSessional}" placeholder="0 - ${sub.maxSessional}" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" />
+            </div>
+            <div>
+              <label class="block text-[11px] font-medium text-slate-600 mb-1">End-Semester Marks (Max ${sub.maxEndSem})</label>
+              <input data-calc-idx="${idx}" data-field="endSem" type="number" min="0" max="${sub.maxEndSem}" placeholder="0 - ${sub.maxEndSem}" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" />
+            </div>
+          </div>
+        `;
+        container.appendChild(row);
+      });
+    }
+
+    document.getElementById('calc-fill-sample-btn').addEventListener('click', () => {
+      document.querySelectorAll('#calc-subject-list input').forEach(inp => {
+        const max = Number(inp.getAttribute('max')) || 50;
+        inp.value = Math.round(max * (0.76 + Math.random() * 0.18));
+      });
+      showToast('Sample marks filled. Click Calculate Results.');
+    });
+
+    document.getElementById('calc-compute-btn').addEventListener('click', () => {
+      let totalWeightedPoints = 0;
+      let totalCredits = 0;
+      const rowsHtml = [];
+
+      for (let i = 0; i < calcSubjects.length; i++) {
+        const sub = calcSubjects[i];
+        const sessEl = document.querySelector(`input[data-calc-idx="${i}"][data-field="sessional"]`);
+        const endEl = document.querySelector(`input[data-calc-idx="${i}"][data-field="endSem"]`);
+
+        const sess = Math.min(sub.maxSessional, Math.max(0, Number(sessEl.value) || 0));
+        const end = Math.min(sub.maxEndSem, Math.max(0, Number(endEl.value) || 0));
+
+        const maxTotal = sub.maxSessional + sub.maxEndSem;
+        const pct = ((sess + end) / maxTotal) * 100;
+        const g = pctToGrade(pct);
+
+        totalWeightedPoints += sub.credits * g.point;
+        totalCredits += sub.credits;
+
+        rowsHtml.push(`
+          <tr>
+            <td class="py-2.5 pr-3 font-medium text-slate-900">${sub.name} <span class="text-xs text-slate-400">(${sub.code})</span></td>
+            <td class="py-2.5 px-2 text-slate-700">${sub.credits}</td>
+            <td class="py-2.5 px-2 text-slate-700">${pct.toFixed(1)}%</td>
+            <td class="py-2.5 px-2"><span class="rounded-md bg-slate-100 px-2 py-0.5 text-xs font-bold text-slate-800">${g.grade}</span></td>
+            <td class="py-2.5 pl-2 text-right font-semibold text-slate-900">${g.point.toFixed(1)}</td>
+          </tr>
+        `);
+      }
+
+      const sgpa = totalCredits > 0 ? (totalWeightedPoints / totalCredits) : 0;
+      const branch = document.getElementById('calc-branch').value;
+      const sem = document.getElementById('calc-sem').value;
+
+      document.getElementById('calc-result-subtitle').textContent = `${branch} • ${sem} • Total Credits: ${totalCredits}`;
+      document.getElementById('calc-sgpa-val').textContent = sgpa.toFixed(2);
+      document.getElementById('calc-result-rows').innerHTML = rowsHtml.join('');
+
+      const incPrev = document.getElementById('calc-include-prev').checked;
+      const overallBox = document.getElementById('calc-overall-box');
+      if (incPrev) {
+        const pCgpa = Number(document.getElementById('calc-prev-cgpa').value) || 0;
+        const pCred = Number(document.getElementById('calc-prev-credits').value) || 0;
+        if (pCred > 0) {
+          const overall = ((pCgpa * pCred) + totalWeightedPoints) / (pCred + totalCredits);
+          document.getElementById('calc-cgpa-val').textContent = overall.toFixed(2);
+          overallBox.classList.remove('hidden');
+        } else {
+          overallBox.classList.add('hidden');
+        }
+      } else {
+        overallBox.classList.add('hidden');
+      }
+
+      document.getElementById('calc-formula-summary').innerHTML =
+        `<strong>Calculation:</strong> Sum of (Credits × Grade Points) = <strong>${totalWeightedPoints.toFixed(1)}</strong> ÷ Total Credits (<strong>${totalCredits}</strong>) = <strong>${sgpa.toFixed(2)} SGPA</strong>.`;
+
+      document.getElementById('calc-result-card').classList.remove('hidden');
+      const pBtn = document.getElementById('calc-print-btn');
+      pBtn.classList.remove('hidden');
+      pBtn.classList.add('inline-flex');
+    });
+
+    document.getElementById('calc-print-btn').addEventListener('click', () => {
+      window.print();
+    });
+
+    // ==========================================
+    // PLATFORM 2: CGPA AIMER
+    // ==========================================
+    document.getElementById('aimer-branch').addEventListener('change', (e) => {
+      const hasBranch = !!e.target.value;
+      document.getElementById('aimer-sem-wrap').classList.toggle('hidden', !hasBranch);
+      document.getElementById('aimer-sem').value = '';
+      document.getElementById('aimer-target-wrap').classList.add('hidden');
+      document.getElementById('aimer-plan-wrap').classList.add('hidden');
+      document.getElementById('aimer-print-btn').classList.add('hidden');
+    });
+
+    document.getElementById('aimer-sem').addEventListener('change', (e) => {
+      const hasSem = !!e.target.value;
+      document.getElementById('aimer-target-wrap').classList.toggle('hidden', !hasSem);
+      document.getElementById('aimer-plan-wrap').classList.add('hidden');
+      document.getElementById('aimer-print-btn').classList.add('hidden');
+    });
+
+    function pctForGradePoint(gp) {
+      if (gp >= 10) return 94;
+      if (gp <= 5.5) return 52;
+      if (gp >= 9.0) return Math.round(87 + (gp - 9.0) * 7);
+      return Math.round(52 + (gp - 5.5) * 10);
+    }
+
+    function pctToSmoothPoint(pct) {
+      if (pct >= 94) return 10.0;
+      if (pct <= 52) return 5.5;
+      if (pct >= 87) return 9.0 + (pct - 87) / 7;
+      return 5.5 + (pct - 52) / 10;
+    }
+
+    function buildBalancedPlan() {
+      const branch = document.getElementById('aimer-branch').value;
+      const sem = document.getElementById('aimer-sem').value;
+      const target = Math.min(10, Math.max(5.5, Number(document.getElementById('aimer-target').value) || 8.5));
+      document.getElementById('aimer-target').value = target.toFixed(1);
+
+      const rawSubs = getSubjectsFor(branch, sem);
+      const basePct = pctForGradePoint(target);
+
+      aimerState = {
+        branch,
+        sem,
+        target,
+        subjects: rawSubs.map(s => ({ ...s, targetPct: basePct, locked: false }))
+      };
+      renderAimerPlan();
+    }
+
+    document.getElementById('aimer-generate-btn').addEventListener('click', buildBalancedPlan);
+    document.getElementById('aimer-reset-btn').addEventListener('click', buildBalancedPlan);
+
+    function redistributeAimer(changedIdx, newPct, sourceType = 'slider') {
+      const clampedPct = Math.min(98, Math.max(50, Math.round(newPct)));
+      aimerState.subjects[changedIdx].targetPct = clampedPct;
+
+      const totalCredits = aimerState.subjects.reduce((acc, s) => acc + s.credits, 0);
+      const targetWeightedTotal = aimerState.target * totalCredits;
+
+      let fixedWeighted = 0;
+      const unlockedIndices = [];
+
+      aimerState.subjects.forEach((s, idx) => {
+        if (idx === changedIdx || s.locked) {
+          fixedWeighted += s.credits * pctToSmoothPoint(s.targetPct);
+        } else {
+          unlockedIndices.push(idx);
+        }
+      });
+
+      if (unlockedIndices.length > 0) {
+        const remainingCredits = unlockedIndices.reduce((acc, idx) => acc + aimerState.subjects[idx].credits, 0);
+        const neededGp = (targetWeightedTotal - fixedWeighted) / remainingCredits;
+        const clampedGp = Math.min(10, Math.max(5.5, neededGp));
+        const adjustedPct = pctForGradePoint(clampedGp);
+        unlockedIndices.forEach(idx => {
+          aimerState.subjects[idx].targetPct = adjustedPct;
+        });
+      }
+      updateAimerCardsInPlace(changedIdx, sourceType);
+    }
+
+    function updateAimerBanner() {
+      const totalCredits = aimerState.subjects.reduce((acc, s) => acc + s.credits, 0);
+      const projectedWeighted = aimerState.subjects.reduce((acc, s) => acc + s.credits * pctToGrade(s.targetPct).point, 0);
+      const projectedSgpa = totalCredits > 0 ? projectedWeighted / totalCredits : 0;
+      const meetsTarget = projectedSgpa + 0.05 >= aimerState.target;
+
+      const banner = document.getElementById('aimer-status-banner');
+      banner.className = meetsTarget
+        ? 'rounded-2xl border border-emerald-200 bg-emerald-50 p-4 flex flex-wrap items-center justify-between gap-3'
+        : 'rounded-2xl border border-rose-200 bg-rose-50 p-4 flex flex-wrap items-center justify-between gap-3';
+      banner.innerHTML = `
+        <div class="flex items-center gap-2.5">
+          <i data-lucide="${meetsTarget ? 'check-circle-2' : 'alert-triangle'}" class="h-5 w-5 ${meetsTarget ? 'text-emerald-700' : 'text-rose-700'}"></i>
+          <div>
+            <div class="text-sm font-bold ${meetsTarget ? 'text-emerald-900' : 'text-rose-900'}">
+              ${meetsTarget ? 'Target Achievable!' : 'Target Exceeds Unlocked Subject Capacity'}
+            </div>
+            <div class="text-xs ${meetsTarget ? 'text-emerald-700' : 'text-rose-700'}">
+              Goal: <strong>${aimerState.target.toFixed(2)}</strong> • Current Plan Projection: <strong>${projectedSgpa.toFixed(2)}</strong>
+            </div>
+          </div>
+        </div>
+        <div class="text-xs font-semibold text-slate-600">${aimerState.branch} • ${aimerState.sem}</div>
+      `;
+      lucide.createIcons({ nodes: [banner] });
+    }
+
+    function updateAimerCardsInPlace(activeIdx, sourceType) {
+      updateAimerBanner();
+      const listEl = document.getElementById('aimer-subject-list');
+      aimerState.subjects.forEach((sub, idx) => {
+        const g = pctToGrade(sub.targetPct);
+        const sessTarget = Math.round((sub.targetPct / 100) * sub.maxSessional);
+        const endTarget = Math.round((sub.targetPct / 100) * sub.maxEndSem);
+
+        const badge = listEl.querySelector(`[data-badge-idx="${idx}"]`);
+        if (badge) badge.textContent = `${sub.targetPct}% (${g.grade} • ${g.point})`;
+
+        const slider = listEl.querySelector(`[data-slider-idx="${idx}"]`);
+        if (slider && !(idx === activeIdx && sourceType === 'slider')) {
+          slider.value = sub.targetPct;
+        }
+
+        const sessInp = listEl.querySelector(`[data-aimer-sess="${idx}"]`);
+        if (sessInp && !(idx === activeIdx && sourceType === 'marks')) {
+          sessInp.value = sessTarget;
+        }
+
+        const endInp = listEl.querySelector(`[data-aimer-end="${idx}"]`);
+        if (endInp && !(idx === activeIdx && sourceType === 'marks')) {
+          endInp.value = endTarget;
+        }
+      });
+    }
+
+    function renderAimerPlan() {
+      const wrap = document.getElementById('aimer-plan-wrap');
+      wrap.classList.remove('hidden');
+      const pBtn = document.getElementById('aimer-print-btn');
+      pBtn.classList.remove('hidden');
+      pBtn.classList.add('inline-flex');
+
+      updateAimerBanner();
+
+      const listEl = document.getElementById('aimer-subject-list');
+      listEl.innerHTML = '';
+
+      aimerState.subjects.forEach((sub, idx) => {
+        const g = pctToGrade(sub.targetPct);
+        const sessTarget = Math.round((sub.targetPct / 100) * sub.maxSessional);
+        const endTarget = Math.round((sub.targetPct / 100) * sub.maxEndSem);
+
+        const card = document.createElement('div');
+        card.className = 'rounded-xl border border-slate-200 bg-slate-50/70 p-4 space-y-3';
+        card.innerHTML = `
+          <div class="flex flex-wrap items-start justify-between gap-2">
+            <div>
+              <div class="text-[11px] font-semibold text-slate-500">${sub.code} • ${sub.credits} Credits</div>
+              <button type="button" data-module-idx="${idx}" class="text-left text-sm font-bold text-blue-900 hover:text-amber-700 hover:underline flex items-center gap-1.5 cursor-pointer mt-0.5">
+                <span>${sub.name}</span>
+                <i data-lucide="book-open-check" class="h-3.5 w-3.5 shrink-0"></i>
+              </button>
+            </div>
+            <div class="flex items-center gap-2">
+              <span data-badge-idx="${idx}" class="rounded-lg bg-white border border-slate-200 px-2.5 py-1 text-xs font-bold text-slate-800">
+                ${sub.targetPct}% (${g.grade} • ${g.point})
+              </span>
+              <button type="button" data-lock-idx="${idx}" class="no-print rounded-lg border px-2.5 py-1 text-xs font-semibold cursor-pointer ${sub.locked ? 'border-amber-300 bg-amber-100 text-amber-800' : 'border-slate-200 bg-white text-slate-600'}">
+                ${sub.locked ? 'Locked' : 'Lock'}
+              </button>
+            </div>
+          </div>
+
+          <div class="no-print flex items-center gap-3">
+            <span class="text-[11px] text-slate-500 w-10">50%</span>
+            <input data-slider-idx="${idx}" type="range" min="50" max="98" value="${sub.targetPct}" class="w-full cursor-pointer" />
+            <span class="text-[11px] text-slate-500 w-10 text-right">98%</span>
+          </div>
+
+          <div class="grid gap-2 grid-cols-2 text-xs">
+            <div class="rounded-lg bg-white border border-slate-200 px-3 py-2 flex items-center justify-between gap-2">
+              <span class="text-slate-500">Target Sessional${sub.labIntegrated ? ' (Lab-Int.)' : ''}:</span>
+              <span class="inline-flex items-center gap-1 font-bold text-slate-900">
+                <input data-aimer-sess="${idx}" type="number" min="0" max="${sub.maxSessional}" value="${sessTarget}" class="w-14 rounded border border-slate-300 px-1.5 py-0.5 text-right text-xs font-bold text-slate-900" />
+                <span class="text-slate-400">/${sub.maxSessional}</span>
+              </span>
+            </div>
+            <div class="rounded-lg bg-white border border-slate-200 px-3 py-2 flex items-center justify-between gap-2">
+              <span class="text-slate-500">Target End-Sem:</span>
+              <span class="inline-flex items-center gap-1 font-bold text-slate-900">
+                <input data-aimer-end="${idx}" type="number" min="0" max="${sub.maxEndSem}" value="${endTarget}" class="w-14 rounded border border-slate-300 px-1.5 py-0.5 text-right text-xs font-bold text-slate-900" />
+                <span class="text-slate-400">/${sub.maxEndSem}</span>
+              </span>
+            </div>
+          </div>
+        `;
+        listEl.appendChild(card);
+      });
+
+      // Attach listeners for sliders, direct mark inputs, locks, and clickable modules
+      listEl.querySelectorAll('[data-slider-idx]').forEach(sl => {
+        sl.addEventListener('input', (e) => {
+          const i = Number(e.target.getAttribute('data-slider-idx'));
+          redistributeAimer(i, Number(e.target.value), 'slider');
+        });
+      });
+
+      const handleMarkEdit = (idx) => {
+        const sub = aimerState.subjects[idx];
+        const sVal = Math.min(sub.maxSessional, Math.max(0, Number(listEl.querySelector(`[data-aimer-sess="${idx}"]`).value) || 0));
+        const eVal = Math.min(sub.maxEndSem, Math.max(0, Number(listEl.querySelector(`[data-aimer-end="${idx}"]`).value) || 0));
+        const pct = ((sVal + eVal) / (sub.maxSessional + sub.maxEndSem)) * 100;
+        redistributeAimer(idx, pct, 'marks');
+      };
+
+      listEl.querySelectorAll('[data-aimer-sess]').forEach(inp => {
+        inp.addEventListener('input', (e) => handleMarkEdit(Number(e.target.getAttribute('data-aimer-sess'))));
+      });
+      listEl.querySelectorAll('[data-aimer-end]').forEach(inp => {
+        inp.addEventListener('input', (e) => handleMarkEdit(Number(e.target.getAttribute('data-aimer-end'))));
+      });
+
+      listEl.querySelectorAll('[data-lock-idx]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const i = Number(btn.getAttribute('data-lock-idx'));
+          aimerState.subjects[i].locked = !aimerState.subjects[i].locked;
+          renderAimerPlan();
+        });
+      });
+
+      listEl.querySelectorAll('[data-module-idx]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const i = Number(btn.getAttribute('data-module-idx'));
+          openModuleModal(aimerState.subjects[i]);
+        });
+      });
+
+      lucide.createIcons();
+    }
+
+    function openModuleModal(sub) {
+      document.getElementById('modal-subject-code').textContent = `${sub.code} • ${sub.credits} Credits`;
+      document.getElementById('modal-subject-title').textContent = sub.name;
+      const body = document.getElementById('modal-modules-body');
+      body.innerHTML = sub.modules.map(m => `
+        <div class="rounded-xl border border-slate-200 bg-slate-50 p-3.5">
+          <div class="text-xs font-bold uppercase tracking-wide text-blue-800">Module ${m.num}</div>
+          <div class="text-sm font-bold text-slate-900 mt-0.5">${m.title}</div>
+          <p class="text-xs text-slate-600 mt-1 leading-relaxed">${m.topics}</p>
+        </div>
+      `).join('');
+      document.getElementById('module-modal').classList.remove('hidden');
+    }
+
+    function closeModuleModal() {
+      document.getElementById('module-modal').classList.add('hidden');
+    }
+    document.getElementById('close-modal-btn').addEventListener('click', closeModuleModal);
+    document.getElementById('modal-done-btn').addEventListener('click', closeModuleModal);
+    document.getElementById('aimer-print-btn').addEventListener('click', () => window.print());
+
+    // ==========================================
+    // PLATFORM 3: HOW CGPA IS CALCULATED
+    // ==========================================
+    document.getElementById('guide-branch').addEventListener('change', (e) => {
+      document.getElementById('guide-sem-wrap').classList.toggle('hidden', !e.target.value);
+      document.getElementById('guide-sem').value = '';
+      document.getElementById('guide-content-wrap').classList.add('hidden');
+    });
+
+    document.getElementById('guide-sem').addEventListener('change', (e) => {
+      const branch = document.getElementById('guide-branch').value;
+      const sem = e.target.value;
+      if (!branch || !sem) {
+        document.getElementById('guide-content-wrap').classList.add('hidden');
+        return;
+      }
+      const subs = getSubjectsFor(branch, sem);
+      const totalCred = subs.reduce((a, s) => a + s.credits, 0);
+
+      document.getElementById('guide-grade-table').innerHTML = GRADING_SCALE.map(g => `
+        <div class="rounded-lg border border-slate-200 bg-slate-50 p-2">
+          <div class="font-extrabold text-slate-900">${g.grade}</div>
+          <div class="text-[10px] text-slate-500">≥${g.min}%</div>
+          <div class="text-[11px] font-semibold text-emerald-700">${g.point}</div>
+        </div>
+      `).join('');
+
+      document.getElementById('guide-sem-title').textContent = `${branch} — ${sem} Credit Breakdown & Worked Example`;
+      const examplePoints = subs.map((s, idx) => {
+        const sampleGp = idx % 2 === 0 ? 9.0 : 8.5;
+        return { ...s, sampleGp };
+      });
+      const sumWeighted = examplePoints.reduce((a, s) => a + s.credits * s.sampleGp, 0);
+
+      document.getElementById('guide-worked-example').innerHTML = `
+        <p>Total credits in <strong>${branch} ${sem}</strong>: <strong>${totalCred}</strong> across <strong>${subs.length}</strong> subjects.</p>
+        <div class="grid gap-2 sm:grid-cols-2 mt-2">
+          ${examplePoints.map(s => `
+            <div class="rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 flex justify-between text-xs">
+              <span class="font-medium text-slate-800">${s.name}</span>
+              <span class="text-slate-600">${s.credits} cr × ${s.sampleGp} GP = <strong>${(s.credits * s.sampleGp).toFixed(1)}</strong></span>
+            </div>
+          `).join('')}
+        </div>
+        <div class="rounded-xl bg-emerald-50 border border-emerald-200 p-3 mt-3 text-xs text-emerald-900">
+          <strong>Example SGPA:</strong> ${sumWeighted.toFixed(1)} ÷ ${totalCred} = <strong>${(sumWeighted / totalCred).toFixed(2)}</strong>
+        </div>
+      `;
+
+      document.getElementById('guide-content-wrap').classList.remove('hidden');
+    });
+
+    // Init icons and onboarding
+    lucide.createIcons();
+    initOnboarding();
+  </script>
+</body>
+</html>
