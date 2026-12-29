@@ -26,6 +26,67 @@
       accent-color: #1e3a8a;
     }
   </style>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600;800&family=Instrument+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style id="redesign">
+:root{--ink:#14213d;--blue:#2747d9;--sun:#f2a900;--paper:#f4f6fb}
+body{font-family:'Instrument Sans',system-ui,sans-serif;background:var(--paper);color:var(--ink)}
+h1,h2,h3,#calc-sgpa-val,#calc-cgpa-val{font-family:'Bricolage Grotesque',system-ui,sans-serif;font-variant-numeric:tabular-nums}
+#view-hub>div:first-child{background:var(--ink);border-radius:28px;padding:clamp(24px,5vw,52px);box-shadow:none}
+#view-hub>div:first-child h1{font-size:clamp(2rem,6vw,3.6rem);line-height:1.02;letter-spacing:-.02em;max-width:14ch}
+#view-hub>div:first-child>div:first-child{background:none;padding:0}
+#try{margin-top:28px;max-width:460px}#try output{display:block;font-weight:600;margin-bottom:8px}#try input{width:100%;accent-color:var(--sun)}
+[data-open-view]{position:relative;overflow:hidden;border-radius:22px}
+[data-open-view]::after{content:"";position:absolute;inset:0;pointer-events:none;opacity:0;transition:opacity .25s;background:radial-gradient(220px at var(--x,50%) var(--y,50%),rgba(39,71,217,.13),transparent 70%)}
+[data-open-view]:hover::after,[data-open-view]:focus-visible::after{opacity:1}
+@media(min-width:640px){#view-hub>.grid{grid-template-columns:1.35fr 1fr 1fr}}
+select,input[type=number]{min-height:42px}
+button:active{transform:scale(.97)}button{transition:transform .15s,background-color .2s,border-color .2s}
+:focus-visible{outline:3px solid var(--sun);outline-offset:2px}
+#chart{display:grid;gap:8px}.bar{display:grid;grid-template-columns:minmax(0,11rem) minmax(96px,1fr) 3.5rem;gap:10px;align-items:center;font-size:12px}
+.bar span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.bar i{display:block;height:12px;border-radius:6px;background:#e4e8f4;overflow:hidden}.bar b{display:block;height:100%;background:var(--blue)}
+@media print{#chart{display:none}}
+</style>
+<style id="bold">
+:root{--ink:#10122b;--blue:#2f3cf0;--sun:#ffc21a;--mint:#63e6b0;--paper:#eef0ff}
+body{background:var(--paper) linear-gradient(#d9dcf7 1px,transparent 1px) 0 0/100% 32px}
+body>header{background:var(--ink)!important;border:0!important;margin:10px auto 0;width:min(1000px,calc(100% - 20px));border-radius:999px;top:10px!important}
+header #nav-home-btn div{color:#fff!important}header #nav-home-btn>div:first-child{background:var(--sun);color:var(--ink)!important;border-radius:50%}
+#view-hub>div:first-child{background:var(--blue);border:3px solid var(--ink);box-shadow:10px 10px 0 var(--ink)}
+#view-hub>div:first-child h1{font-size:clamp(2.4rem,8vw,5rem);line-height:.98}
+#view-hub>.grid{gap:22px;margin-top:36px}
+[data-open-view]{border:3px solid var(--ink)!important;box-shadow:7px 7px 0 var(--ink)!important;min-height:230px}
+[data-open-view=calc]{background:var(--sun)!important}[data-open-view=aimer]{background:var(--mint)!important}[data-open-view=guide]{background:#fff!important}
+[data-open-view]:hover{translate:-3px -3px;box-shadow:11px 11px 0 var(--ink)!important}
+[data-open-view] h2{font-size:1.6rem;line-height:1.1;color:var(--ink)}[data-open-view] p,[data-open-view] span{color:var(--ink)!important}
+[data-open-view] div>div:first-child{background:var(--ink)!important;color:#fff!important}
+@media(min-width:640px){#view-hub>.grid{grid-template-columns:1.3fr 1fr;grid-template-rows:auto auto}[data-open-view=calc]{grid-row:span 2}[data-open-view=calc] h2{font-size:2.8rem}}
+#view-calc>div:not(.hidden),#view-aimer>div:not(.hidden),#view-guide>div:not(.hidden),#calc-subject-list>div,#aimer-subject-list>div{border:2.5px solid var(--ink)!important;border-radius:18px;box-shadow:5px 5px 0 var(--ink)!important;background:#fff;padding:18px}
+#view-calc>div:first-child,#view-aimer>div:first-child,#view-guide>div:first-child{background:var(--blue)!important;color:#fff}
+#view-calc>div:first-child *,#view-aimer>div:first-child *,#view-guide>div:first-child *{color:#fff!important}
+select,input[type=number]{border:2px solid var(--ink)!important;border-radius:12px!important}
+#calc-compute-btn,#aimer-generate-btn,#get-started-btn{background:var(--sun)!important;color:var(--ink)!important;border:2.5px solid var(--ink);box-shadow:4px 4px 0 var(--ink)}
+@media print{body{background:#fff}#view-calc>div,#calc-subject-list>div{box-shadow:none!important}}
+</style>
+<style id="uniform">
+/* one system: ink outlines, hard shadows, blue/yellow/mint */
+#onboarding-gate>div>div,#module-modal .overflow-hidden,#calc-result-card{border:3px solid var(--ink)!important;box-shadow:8px 8px 0 var(--ink)!important;border-radius:22px}
+#onboarding-gate .grid.sm\:grid-cols-3>div,#modal-modules-body>div,#guide-content-wrap .rounded-xl,#guide-content-wrap .rounded-lg,#calc-formula-summary,#aimer-status-banner,#aimer-subject-list .rounded-lg,#toast{border:2px solid var(--ink)!important;border-radius:14px}
+#onboarding-gate .sm\:grid-cols-3>div:nth-child(1){background:var(--sun)}#onboarding-gate .sm\:grid-cols-3>div:nth-child(2){background:var(--mint)}
+#onboarding-gate .grid>div>div:first-child,#onboarding-gate .grid i{background-color:var(--ink)}
+#module-modal [class*="bg-blue-9"],#module-modal [class*="bg-slate-9"]:not(button){background:var(--blue)!important}
+#calc-sgpa-val,#calc-cgpa-val{font-size:2.2rem}
+#calc-result-card [class*="bg-blue-950"]{background:var(--blue)!important;border:2.5px solid var(--ink)}
+#calc-overall-box{background:var(--mint)!important;border:2.5px solid var(--ink)}#calc-overall-box *{color:var(--ink)!important}
+thead tr,#view-guide h3,#calc-result-card>div:first-child{border-color:var(--ink)!important}
+main button:not([data-open-view]),#module-modal button,header button{border:2px solid var(--ink)!important;border-radius:12px;box-shadow:3px 3px 0 var(--ink)}
+#calc-print-btn,#aimer-print-btn,#modal-done-btn{background:var(--sun)!important;color:var(--ink)!important}
+#calc-fill-sample-btn,#aimer-reset-btn{background:var(--mint)!important;color:var(--ink)!important}
+input[type=range]{accent-color:var(--blue)!important}#try input{accent-color:var(--sun)!important}
+[class*="text-blue-7"],[class*="text-blue-8"],[class*="text-blue-9"]{color:var(--blue)!important}
+#aimer-subject-list button.text-left,#aimer-subject-list h3 button,#aimer-subject-list [class*="text-blue"]{border:0!important;box-shadow:none!important;padding-left:0}
+#guide-content-wrap .rounded-2xl{border:2.5px solid var(--ink)!important;box-shadow:5px 5px 0 var(--ink)}
+@media print{#calc-result-card,#aimer-subject-list>div,#view-aimer>div{box-shadow:none!important}}
+</style>
 </head>
 <body class="min-h-screen flex flex-col">
 
@@ -1047,5 +1108,29 @@
     lucide.createIcons();
     initOnboarding();
   </script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/animejs/3.2.2/anime.min.js"></script>
+<script>
+(()=>{
+const $=q=>document.querySelector(q), calm=matchMedia('(prefers-reduced-motion: reduce)').matches, go=o=>{if(window.anime&&!calm)anime(o)};
+const hero=$('#view-hub>div');
+hero.querySelector('h1').textContent='Know your SGPA before the results do';
+hero.insertAdjacentHTML('beforeend','<div id="try"><output></output><input type="range" min="0" max="100" value="82" aria-label="Try a subject percentage"></div>');
+const show=v=>{const g=pctToGrade(+v);$('#try output').textContent=v+'% in a subject gives grade '+g.grade+', '+g.point+' grade points'};
+$('#try input').oninput=e=>show(e.target.value);show(82);
+document.querySelectorAll('[data-open-view]').forEach(c=>c.addEventListener('pointermove',e=>{const r=c.getBoundingClientRect();c.style.setProperty('--x',e.clientX-r.left+'px');c.style.setProperty('--y',e.clientY-r.top+'px')}));
+go({targets:'[data-open-view]',translateY:[18,0],opacity:[0,1],delay:(e,i)=>i*80,duration:500,easing:'easeOutCubic'});
+const rows=$('#calc-result-rows'), chart=document.createElement('div');chart.id='chart';
+rows.closest('.overflow-x-auto').before(chart);
+new MutationObserver(()=>{
+ chart.replaceChildren(...[...rows.rows].map(tr=>{const d=document.createElement('div');d.className='bar';
+  d.innerHTML='<span></span><i><b></b></i><strong></strong>';
+  d.children[0].textContent=tr.cells[0].innerText;d.children[2].textContent=tr.cells[2].innerText;
+  d.querySelector('b').style.width=Math.min(100,parseFloat(tr.cells[2].innerText)||0)+'%';return d}));
+ go({targets:'#chart b',width:el=>['0%',el.style.width],delay:(e,i)=>i*60,duration:800,easing:'easeOutExpo'});
+ setTimeout(()=>['#calc-sgpa-val','#calc-cgpa-val'].forEach(q=>{const el=$(q),end=parseFloat(el.textContent),o={v:0};
+  go({targets:o,v:end,duration:900,easing:'easeOutExpo',update:()=>el.textContent=o.v.toFixed(2),complete:()=>el.textContent=end.toFixed(2)})}));
+}).observe(rows,{childList:true});
+})();
+</script>
 </body>
 </html>
